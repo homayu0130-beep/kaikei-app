@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
-<meta name="theme-color" content="#245b43"/><title>お客様管理｜自分専用</title>
+<meta name="theme-color" content="#f7cfdf"/><title>お客様管理｜自分専用</title>
 <style>
 :root{--bg:#f5faf6;--ink:#193d2b;--sub:#5e7565;--line:#cee3d2;--green:#19653e;--pale:#e5f7e9}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);font:14px/1.55 system-ui,-apple-system,"Noto Sans JP",sans-serif;color:var(--ink)}
@@ -79,6 +79,97 @@ label{display:block;color:var(--sub);font-weight:700;margin:9px 0 5px}
 .summary{background:var(--pale);padding:13px;border-radius:12px;margin:12px 0}
 a{color:#16673d}.cols{display:grid;grid-template-columns:1fr;gap:12px}
 @media(min-width:750px){.cols{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr)}}
+
+/* Soft pink & white customer chart — presentation only, no data or behavior changes. */
+:root{
+ --bg:#fff6f9;--ink:#613849;--sub:#957581;--line:#efd8e1;
+ --green:#bd617f;--pale:#fff0f5;
+}
+body{color:var(--ink);background:
+ radial-gradient(circle at 0% 12%,#ffe4ed 0,transparent 280px),
+ radial-gradient(circle at 100% 38%,#ffeaf0 0,transparent 260px),
+ linear-gradient(180deg,#fff5f9,#fffafd 54%,#fff5f8);font-size:14px}
+.wrap{max-width:840px;padding:0 13px 52px}
+header{
+ position:relative;isolation:isolate;overflow:hidden;text-align:center;
+ background:linear-gradient(125deg,#f9cadb 0%,#fff0f5 55%,#f7cfdf 100%);
+ color:#81465a;border-bottom:1px solid #f3d8e1;
+ margin:0 -13px 20px;padding:26px 20px 27px;
+ box-shadow:0 6px 20px #d98ba22b;
+}
+header:before{content:"❀";position:absolute;z-index:-1;left:12px;top:2px;color:#e8a2ba;font-size:65px;opacity:.5;transform:rotate(-22deg)}
+header:after{content:"❀";position:absolute;z-index:-1;right:16px;bottom:-18px;color:#e8a2ba;font-size:75px;opacity:.45;transform:rotate(20deg)}
+header small{display:block;color:#b97590;letter-spacing:.2em;font-size:10px}
+header h1{color:#783c54;font-size:26px;letter-spacing:.06em;margin:6px 0}
+header h1:before{content:"♡";font-size:21px;margin-right:12px;color:#cc7898}
+header h1:after{content:"🎀";font-size:20px;margin-left:9px}
+header>div{font-size:12px;color:#a16c80}
+.card{
+ border:1px solid #f1dbe4;border-radius:21px;background:#fffdfef5;
+ box-shadow:0 6px 20px #d693aa1b;padding:17px;margin:13px 0
+}
+h2,h3{color:#8d4965}
+h2{font-size:18px}
+.muted{color:#947483}
+a{color:#ad5275;text-decoration-thickness:1px;text-underline-offset:3px}
+button{color:#ad5474;background:#fff;border:1px solid #eac2d1;border-radius:14px}
+button.primary,.controls .active{
+ background:linear-gradient(125deg,#d9799b,#c8678b);border-color:#cf7494;color:#fff;
+ box-shadow:0 4px 10px #d184a12b
+}
+button.candy{background:#fff3f7;border-color:#eec8d6;color:#a95674}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #e5a9c1;outline-offset:2px}
+input,select,textarea{border:1px solid #eac9d6;color:#653c4b;background:#fff;border-radius:14px}
+input::placeholder,textarea::placeholder{color:#b39ba4}
+#customerSearch{border-radius:999px;box-shadow:0 3px 10px #e2abc018}
+.controls button{background:#fff8fa;color:#9e5370;border:1px solid #eccad6;border-radius:999px}
+.controls .active{color:#fff}
+.pill{background:#ffe7f0;color:#a54e73}
+.customer{border:1px solid #f0d7e0;border-radius:18px;background:#fff;box-shadow:0 3px 12px #d693aa12}
+.customer.selected{border:2px solid #d17a9b;background:#fff1f6;padding:12px 13px}
+.customer b{color:#693b4e}
+.customer .stats{color:#987787}
+.favorite,.favorite.active{background:#fff1f6;border:1px solid #ecbfd0;color:#b45e7d}
+.favorite.active{background:#ffdfeb}
+.favoriteSmall{color:#d77b9d}
+.profileName{color:#833f59}
+.previous{
+ border:1px solid #efc6d6;border-radius:18px;
+ background:linear-gradient(135deg,#ffe6ef,#fff8fb 74%);
+ box-shadow:0 3px 11px #d58da31a
+}
+.previous strong,.previousMain{color:#924c67}
+.lastMemo{border-top-color:#ecc6d3}
+.reminderPanel{
+ border:1px solid #eebfd1;border-radius:18px;
+ background:linear-gradient(135deg,#fff1f6,#ffe2ed);
+ box-shadow:0 5px 15px #d58da326
+}
+.reminderPanel .row strong{color:#a04769}
+.reminderValue{color:#65394d}
+.quickStat{background:#fff0f5;border:1px solid #f1dae3;border-radius:15px}
+.quickStat span{color:#966a7d}
+.quickStat strong{color:#8a4661}
+.miniStat{background:#fff0f5}
+.miniStat strong{color:#914d67}
+.foldPanel{border:1px solid #efd2dd;border-radius:17px;background:#fff}
+.foldPanel>summary{color:#984f6b}
+.foldPanel>summary:after{color:#c77b97}
+.foldPanel[open]>summary{background:#fff1f6;border-color:#efd2dd}
+.memoPanel{background:#fff7fa;border-color:#eed0dd;border-radius:16px}
+.memoPanel h3{color:#a65072}
+.aliasBox{border-color:#eed7df;background:#fff9fb}
+.aliasRow{border-bottom-color:#f3dfe6}
+.visit{border:1px solid #efdae2;border-radius:16px;background:#fffdfd}
+.visit .label{color:#714458}
+.summary{background:#fff0f5}
+.amount{color:#a45170}
+@media(max-width:400px){
+ header h1{font-size:23px}
+ .card{padding:14px}
+ .reminderPanel{padding:12px}
+}
+
 </style></head><body>
 <div class="wrap"><header><small>PRIVATE CUSTOMER HISTORY</small><h1>お客様管理</h1><div>会計履歴から来店情報を自動表示</div></header>
 <section class="card" id="authGate"><h2>Googleアカウントで本人確認</h2><p class="muted">会計アプリと同じGoogleアカウントでログインすると、本人の履歴だけを表示します。</p><button class="primary" id="login" type="button">Googleでログイン</button><p id="loginStatus" role="status"></p></section>
