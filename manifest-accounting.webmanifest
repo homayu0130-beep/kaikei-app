@@ -1,18 +1,19 @@
 {
-  "name": "3店舗 会計・おつり計算",
-  "short_name": "会計アプリ",
-  "lang": "ja",
+  "name": "4店舗 会計・おつり計算",
+  "short_name": "会計",
+  "id": "./",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#f6f3ed",
-  "theme_color": "#493c30",
+  "background_color": "#FFF2F5",
+  "theme_color": "#B9687D",
   "icons": [
     {
-      "src": "./icon.svg",
+      "src": "./icon-accounting.svg",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any maskable"
     }
-  ]
+  ],
+  "lang": "ja"
 }
