@@ -1,6 +1,9 @@
 <!doctype html>
-<html lang="ja"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/><meta name="theme-color" content="#263a32"/>
+<html lang="ja"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/><meta name="theme-color" content="#9873BE"/>
 <title>自分用｜4店舗 給料管理</title>
+<link rel="manifest" href="./manifest-salary.webmanifest"/>
+<link rel="icon" type="image/svg+xml" href="./icon-salary.svg"/>
+<link rel="apple-touch-icon" href="./icon-salary.svg"/>
 <style>
 :root{--bg:#f5f5f0;--paper:#fff;--ink:#20312a;--sub:#657169;--line:#e0e7df;--accent:#2b5b48;--good:#186238;--warn:#8e5d16;--err:#a53636}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Noto Sans JP",sans-serif;font-size:14px;line-height:1.5}
@@ -62,6 +65,49 @@ header{background:linear-gradient(120deg,#234d38,#3f805d);padding:19px 17px}
 .noteFine{margin-top:8px;font-size:11px;color:#66786a}
 @media(min-width:960px){.top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);align-items:start}}
 @media(max-width:450px){.grid3{grid-template-columns:1fr 1fr}.metric strong{font-size:19px}.c3Summary .moneyRow strong{font-size:18px}.day .dayStats{margin-left:12px}}
+
+/* Lavender salary dashboard: keep amounts and original calculations unchanged. */
+:root{--bg:#f9f5ff;--paper:#fff;--ink:#443450;--sub:#81708f;--line:#e4d5ef;--accent:#9873be;--good:#526f57;--warn:#855918;--err:#a53636}
+body{background:linear-gradient(180deg,#f3eaff,#fffbff 520px,#f7f1ff);color:var(--ink)}
+header{background:linear-gradient(115deg,#9873be,#bb9bd5 72%,#e4cfef);color:#fff}
+header small,header .muted{color:#faf2ff!important}
+header h1:before{content:"◈";display:inline-block;margin-right:10px;color:#fff6ff}
+.card{border:1px solid #e8dbf0;border-radius:19px;box-shadow:0 4px 17px #9275af20}
+h2,h3{color:#745195}
+input,select{border-color:#dfcde9;border-radius:12px;color:var(--ink)}
+button{border-color:#d8c3e8;border-radius:12px;color:#8664aa}
+button.primary{background:#9873be;border-color:#9873be;color:#fff}
+.metric{background:#f4eafa}
+.metric strong{color:#68498b}
+.summarySplit .metric{background:#f1ebfb}
+.summarySplit .metric.private{background:#fff1f8}
+.detailGroup{border-color:#dfceeb}
+.detailGroup h3{color:#754f94;background:#f0e5fa}
+.detailGroup.private{border-color:#ecd5e4;background:#fffafb}
+.detailGroup.private h3{background:#fff0f6;color:#935675}
+.detailGroup .total{background:#f2eafa}
+.detailGroup.private .total{background:#fff0f6}
+.day{background:#fff;border-color:#e6d5ee;box-shadow:0 4px 10px #8e6aaa16}
+.day[aria-pressed=true]{background:linear-gradient(110deg,#f0e5fa,#f7efff);border-color:#9873be}
+.day:focus-visible{outline-color:#9873be}
+.day .dayDate,.day .dayStats strong{color:#634481}
+.day .dayDate:before{color:#9470b9}
+.day .dayArrow{color:#9470b9}
+.pill{background:#eee2fa;color:#7953a0}
+#dayTitle{color:#6e4d91;border-color:#d9c3e9}
+.c3Summary{background:linear-gradient(105deg,#f0e5fc,#f9f1ff);border-color:#d4b7e9}
+.c3Summary .moneyRow{border-color:#dfcbeb}
+.c3Summary .moneyRow strong{color:#6e4792}
+.item{border-color:#eadcf2}
+.item>.flex .big{color:#714b94}
+.shopDailyTotal{background:linear-gradient(100deg,#ebe0f8,#f5eaff);border-color:#ae8bca}
+.shopDailyLabel,.shopDailyTotal>strong{color:#613d85}
+.shopDailyOption{color:#78618b;border-color:#d6beec}
+.salaryDetailTitle{color:#744f94}
+.salaryBreakdown{border-color:#e5d8f0}
+.salaryBreakdown .flex{border-color:#eee4f5}
+.salaryBreakdown .payWithoutOptions{background:#eee2fa;color:#68428f}
+.noteFine{color:#887994}
 </style></head><body>
 <div class="wrap"><header><small>PRIVATE SALARY DASHBOARD</small><h1>自分用 給料管理</h1><div class="muted" style="color:#d5e9d6">NEXUS・もし亀・リセット・アクア</div></header>
 <section class="card" id="authGate"><h2>Googleアカウントで本人確認</h2><button type="button" class="primary" id="login">Googleでログイン</button><p class="muted">ログイン後、会計アプリのクラウド履歴を自動で読み込みます。</p><p class="message" id="loginStatus"></p></section>
