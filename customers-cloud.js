@@ -195,7 +195,7 @@ function render(){
   const st=text("p","","muted");b.onclick=()=>unmergeCustomerName(current,key,b,st);
   aliases.append(row,st);
  }
- const candidates=items.filter(c=>c.store===current.store&&c.key!==current.key&&!c.sourceKeys.includes(current.key));
+ const candidates=items.filter(c=>c.store===current.store&&c.key!==current.key&&c.sourceKeys.length===1&&!c.sourceKeys.includes(current.key));
  if(candidates.length){
   const sel=document.createElement("select");sel.setAttribute("aria-label","統合する名前");
   sel.append(new Option("同じお客様の名前を選ぶ",""));
@@ -214,18 +214,25 @@ function attach(){
  const uid=user.uid;
  unsubscribeNotes=onSnapshot(collection(db,"users",uid,"customerNotes"),snapshot=>{
   if(user?.uid!==uid)return;
-  customerNotes=Object.fromEntries(snapshot.docs.map(item=>item.data()).filter(v=>v&&typeof v.key==="string").map(v=>[v.key,{preferences:String(v.preferences||""),serviceMemo:String(v.serviceMemo||"")}]));
+  customerNotes=Object.fromEntries(snapshot.docs.map(item=>item.data()).filter(v=>v&&typeof v.key==="string").map(v=>[v.key,{preferences:String(v.preferences||""),serviceMemo:String(v.serviceMemo||""),favorite:!!v.favorite,aliases:Array.isArray(v.aliases)?v.aliases.filter(x=>typeof x==="string"):[]}]));
   render();
  },e=>{$("syncStatus").textContent="メモを読み込めません："+String(e?.code||"接続エラー");$("syncStatus").classList.add("error")});
+ unsubscribeVisits=onSnapshot(collection(db,"users",uid,"customerVisitNotes"),snapshot=>{
+  if(user?.uid!==uid)return;
+  visitNotes=Object.fromEntries(snapshot.docs.map(item=>[item.id,String(item.data().memo||"")]));
+  render();
+ },e=>{$("syncStatus").textContent="来店メモを読み込めません："+String(e?.code||"接続エラー");$("syncStatus").classList.add("error")});
  unsubscribe=onSnapshot(collection(db,"users",uid,"accountingRecords"),snapshot=>{
   if(user?.uid!==uid)return;
   records=snapshot.docs.map(d=>d.data()).filter(d=>!d.deleted&&d.record&&typeof d.record.id==="string").map(d=>d.record);
   $("syncStatus").textContent="会計履歴を自動同期中";render();
  },e=>{$("syncStatus").textContent="読み込みできません："+(e?.code||"接続エラー");$("syncStatus").classList.add("error")});
 }
-function cleanup(){if(unsubscribe){unsubscribe();unsubscribe=null}if(unsubscribeNotes){unsubscribeNotes();unsubscribeNotes=null}records=[];customerNotes={};selected="";$("privateContent").classList.add("hidden");$("authGate").classList.remove("hidden")}
+function cleanup(){if(unsubscribe){unsubscribe();unsubscribe=null}if(unsubscribeNotes){unsubscribeNotes();unsubscribeNotes=null}if(unsubscribeVisits){unsubscribeVisits();unsubscribeVisits=null}records=[];customerNotes={};visitNotes={};selected="";favoriteOnly=false;$("privateContent").classList.add("hidden");$("authGate").classList.remove("hidden")}
 $("customerSearch").addEventListener("input",render);
-$("refresh").onclick=()=>{if(user){if(unsubscribe){unsubscribe();unsubscribe=null}if(unsubscribeNotes){unsubscribeNotes();unsubscribeNotes=null}attach()}};
+$("filterAll").onclick=()=>{favoriteOnly=false;render()};
+$("filterFavorite").onclick=()=>{favoriteOnly=true;render()};
+$("refresh").onclick=()=>{if(user){if(unsubscribe){unsubscribe();unsubscribe=null}if(unsubscribeNotes){unsubscribeNotes();unsubscribeNotes=null}if(unsubscribeVisits){unsubscribeVisits();unsubscribeVisits=null}attach()}};
 $("login").onclick=async()=>{try{await signInWithPopup(auth,new GoogleAuthProvider())}catch(e){$("loginStatus").textContent="ログインできません："+(e?.code||"接続エラー")}};
 $("logout").onclick=()=>signOut(auth);
 onAuthStateChanged(auth,next=>{
