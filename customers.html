@@ -11,6 +11,38 @@ h2{font-size:18px;margin:0 0 10px}h3{font-size:15px;margin:0 0 8px}
 .muted{font-size:12px;color:var(--sub)}.error{color:#a03636}
 button,input,select,textarea{font:inherit}button{background:#fff;color:var(--green);border:1px solid #b7d8c0;border-radius:10px;padding:10px 14px;cursor:pointer;font-weight:700}
 button.primary{background:var(--green);border-color:var(--green);color:#fff}
+button:disabled{opacity:.48;cursor:wait}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #80d4a1;outline-offset:2px}
+button.candy{background:#eefbf0;border-color:#bde8c9}
+.favorite{background:#fff4ce;border-color:#f1d16c;color:#9c680b;font-size:15px}
+.favorite.active{background:#ffe68f;border-color:#e5c35d}
+.favoriteSmall{font-size:20px;line-height:1;color:#dfa719;margin-right:6px}
+.card{box-shadow:0 5px 18px #215a3420}
+header{background:linear-gradient(125deg,#238765,#6ab89c,#a5dec0);padding:23px 20px}
+header h1{font-size:25px;letter-spacing:.03em}
+.controls{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.controls button{border-radius:999px;padding:8px 13px}
+.controls .active{background:#247a52;color:#fff;border-color:#247a52}
+.profileHeader{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.profileHeader h3{font-size:20px;margin:0}
+.profileName{color:#165b3f}
+.statsCards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:12px 0}
+.miniStat{padding:12px;border-radius:13px;background:#eaf8ef}
+.miniStat strong{display:block;font-size:18px;margin-top:3px;color:#155b3a;overflow-wrap:anywhere}
+.previous{padding:13px;border-radius:15px;background:linear-gradient(135deg,#ddf8e8,#f2fcf1);border:1px solid #b1dfc2;margin:12px 0}
+.previous strong{font-size:16px}
+.previous .meta{font-size:13px;margin-top:6px}
+.aliasBox{border:1px solid #cbded1;background:#fafffb;border-radius:12px;padding:12px;margin:12px 0}
+.aliasBox select{margin-top:8px}
+.aliasRow{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 0;border-bottom:1px solid #e0ede2}
+.aliasRow:last-child{border:0}
+.aliasRow button{padding:6px 10px}
+.visitNote{margin-top:9px}
+.visitNote textarea{min-height:72px}
+.visitNote button{margin-top:7px}
+.visit .row strong{font-size:15px}
+#customers,#details{min-width:0}
+@media(max-width:400px){.statsCards{grid-template-columns:1fr 1fr}.miniStat strong{font-size:16px}}
 input,select,textarea{display:block;width:100%;border:1px solid #bfd9c5;background:#fff;border-radius:10px;padding:12px;color:var(--ink)}
 textarea{resize:vertical;min-height:92px}.memoPanel{border:1px solid #c5e1cc;background:#f4fcf5;padding:13px;border-radius:14px;margin:12px 0}.memoPanel h3{color:#185a37}.memoPanel button{margin-top:10px}.memoPanel .message{margin-top:7px;min-height:18px}
 label{display:block;color:var(--sub);font-weight:700;margin:9px 0 5px}
@@ -32,8 +64,8 @@ a{color:#16673d}.cols{display:grid;grid-template-columns:1fr;gap:12px}
 <section class="card"><div class="row"><div><strong id="accountName">ログイン中</strong><div class="muted" id="syncStatus">会計履歴を読み込み中…</div></div><div class="row"><button type="button" id="refresh">再読み込み</button><button type="button" id="logout">ログアウト</button></div></div></section>
 <section class="card"><h2>お客様を探す</h2><input id="customerSearch" type="search" autocomplete="off" placeholder="お客様名・会員番号・店舗で検索" aria-label="お客様検索"/>
 <div class="row" style="margin-top:10px"><span id="customerCount" class="muted">読込中…</span><span class="pill">会計保存と同時に反映</span></div>
-<p class="muted">同じ店舗・同じ名前の来店履歴を仮にまとめます。同姓同名の可能性があるため、別人なら確認してください。名前のない履歴は自動で誰かに割り当てません。</p><p class="muted">好み・接客メモは本人のGoogleアカウントで保存し、会計や給料には反映しません。</p></section>
-<div class="cols"><section class="card"><h2>お客様一覧</h2><div id="customers" aria-live="polite">読み込み中…</div></section>
+<div class="controls"><button type="button" id="filterAll" class="active">すべて</button><button type="button" id="filterFavorite">★ お気に入り</button></div><p class="muted">会計履歴を自動表示。名前の統合は自分で選んだときだけ行います。</p></section>
+<div class="cols"><section class="card"><h2>お客様一覧 <span aria-hidden="true">🌷</span></h2><div id="customers" aria-live="polite">読み込み中…</div></section>
 <section class="card" id="customerDetailsCard"><h2 id="detailsTitle">お客様を選んでください</h2><div id="details">左の一覧からお客様を選ぶと来店履歴が表示されます。</div></section></div>
 <section class="card"><h2>名前のない会計履歴</h2><div id="unnamed" class="muted"></div><p class="muted">既存の会計履歴を編集してお客様名を入力すると、こちらの一覧にも反映されます。元の会計金額は変わりません。</p></section>
 <section class="card"><a href="./">会計アプリに戻る</a>　／　<a href="./salary.html">給料管理を見る</a></section>
