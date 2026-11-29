@@ -32,6 +32,28 @@ header h1{font-size:25px;letter-spacing:.03em}
 .previous{padding:13px;border-radius:15px;background:linear-gradient(135deg,#ddf8e8,#f2fcf1);border:1px solid #b1dfc2;margin:12px 0}
 .previous strong{font-size:16px}
 .previous .meta{font-size:13px;margin-top:6px}
+.previousMain{font-size:19px;font-weight:800;margin-top:8px;color:#145c3d}
+.lastMemo{margin-top:11px;border-top:1px solid #bbdfc7;padding-top:9px;font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere}
+.reminderPanel{background:#fffdf1;border:1px solid #e8dcaf;padding:13px;border-radius:15px;margin:12px 0}
+.reminderPanel .row strong{font-size:16px;color:#536a25}
+.reminderValue{font-size:15px;line-height:1.55;font-weight:650;white-space:pre-wrap;overflow-wrap:anywhere;margin:10px 0 0}
+.reminderPanel textarea{margin-top:10px;min-height:75px}
+.reminderPanel button{padding:7px 12px}
+.quickStats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:12px 0}
+.quickStat{background:#eafaed;border-radius:12px;padding:10px 7px;text-align:center;min-width:0}
+.quickStat span{display:block;font-size:11px;color:#577663}
+.quickStat strong{display:block;font-size:14px;color:#1d593c;margin-top:3px;overflow-wrap:anywhere}
+.foldPanel{background:#fff;border:1px solid #d3e7d8;border-radius:14px;padding:0;margin:12px 0;overflow:hidden}
+.foldPanel>summary{list-style:none;cursor:pointer;padding:15px;color:#225d3d;font-size:15px;font-weight:800}
+.foldPanel>summary::-webkit-details-marker{display:none}
+.foldPanel>summary:after{content:"⌄";float:right;color:#559a73}
+.foldPanel[open]>summary:after{content:"⌃"}
+.foldPanel[open]>summary{background:#f0faf2;border-bottom:1px solid #d3e7d8}
+.foldPanel>.memoPanel{border:0;margin:0;border-radius:0;background:#fcfefc}
+.foldPanel>.aliasBox{border:0;margin:0;border-radius:0}
+.historyFold>.visit{margin:10px 12px}
+@media(max-width:400px){.quickStat strong{font-size:12px}.previousMain{font-size:16px}}
+
 .aliasBox{border:1px solid #cbded1;background:#fafffb;border-radius:12px;padding:12px;margin:12px 0}
 .aliasBox select{margin-top:8px}
 .aliasRow{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 0;border-bottom:1px solid #e0ede2}
