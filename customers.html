@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
+<meta name="theme-color" content="#245b43"/><title>お客様管理｜自分専用</title>
+<style>
+:root{--bg:#f5faf6;--ink:#193d2b;--sub:#5e7565;--line:#cee3d2;--green:#19653e;--pale:#e5f7e9}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font:14px/1.55 system-ui,-apple-system,"Noto Sans JP",sans-serif;color:var(--ink)}
+.wrap{max-width:840px;margin:auto;padding:0 14px 48px}header{background:linear-gradient(105deg,#204d37,#438362);color:#fff;margin:0 -14px 17px;padding:18px}
+header h1{font-size:23px;margin:0}header small{color:#e0f4e6}
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px;margin:12px 0;box-shadow:0 4px 15px #1744260a}
+h2{font-size:18px;margin:0 0 10px}h3{font-size:15px;margin:0 0 8px}
+.muted{font-size:12px;color:var(--sub)}.error{color:#a03636}
+button,input,select{font:inherit}button{background:#fff;color:var(--green);border:1px solid #b7d8c0;border-radius:10px;padding:10px 14px;cursor:pointer;font-weight:700}
+button.primary{background:var(--green);border-color:var(--green);color:#fff}
+input,select{display:block;width:100%;border:1px solid #bfd9c5;background:#fff;border-radius:10px;padding:12px;color:var(--ink)}
+label{display:block;color:var(--sub);font-weight:700;margin:9px 0 5px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.hidden{display:none!important}
+.customer{width:100%;text-align:left;display:block;background:#fff;padding:13px 14px;margin:9px 0;border-radius:14px;border:1px solid var(--line)}
+.customer.selected{border:2px solid #319c61;background:#ecfbef;padding:12px 13px}
+.customer b{font-size:17px}.customer .stats{font-size:12px;color:var(--sub);margin-top:4px}
+.pill{display:inline-block;background:#dff2e1;color:#215739;border-radius:100px;padding:3px 9px;font-size:12px}
+.amount{font-size:23px;color:#145b33;font-weight:850}
+.visit{border:1px solid var(--line);background:#fff;border-radius:13px;padding:12px;margin:9px 0}
+.visit .label{font-weight:700}
+.summary{background:var(--pale);padding:13px;border-radius:12px;margin:12px 0}
+a{color:#16673d}.cols{display:grid;grid-template-columns:1fr;gap:12px}
+@media(min-width:750px){.cols{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr)}}
+</style></head><body>
+<div class="wrap"><header><small>PRIVATE CUSTOMER HISTORY</small><h1>お客様管理</h1><div>会計履歴から来店情報を自動表示</div></header>
+<section class="card" id="authGate"><h2>Googleアカウントで本人確認</h2><p class="muted">会計アプリと同じGoogleアカウントでログインすると、本人の履歴だけを表示します。</p><button class="primary" id="login" type="button">Googleでログイン</button><p id="loginStatus" role="status"></p></section>
+<main id="privateContent" class="hidden">
+<section class="card"><div class="row"><div><strong id="accountName">ログイン中</strong><div class="muted" id="syncStatus">会計履歴を読み込み中…</div></div><div class="row"><button type="button" id="refresh">再読み込み</button><button type="button" id="logout">ログアウト</button></div></div></section>
+<section class="card"><h2>お客様を探す</h2><input id="customerSearch" type="search" autocomplete="off" placeholder="お客様名・会員番号・店舗で検索" aria-label="お客様検索"/>
+<div class="row" style="margin-top:10px"><span id="customerCount" class="muted">読込中…</span><span class="pill">会計保存と同時に反映</span></div>
+<p class="muted">同じ店舗・同じ名前の来店履歴を仮にまとめます。同姓同名の可能性があるため、別人なら確認してください。名前のない履歴は自動で誰かに割り当てません。</p></section>
+<div class="cols"><section class="card"><h2>お客様一覧</h2><div id="customers" aria-live="polite">読み込み中…</div></section>
+<section class="card" id="customerDetailsCard"><h2 id="detailsTitle">お客様を選んでください</h2><div id="details">左の一覧からお客様を選ぶと来店履歴が表示されます。</div></section></div>
+<section class="card"><h2>名前のない会計履歴</h2><div id="unnamed" class="muted"></div><p class="muted">既存の会計履歴を編集してお客様名を入力すると、こちらの一覧にも反映されます。元の会計金額は変わりません。</p></section>
+<section class="card"><a href="./">会計アプリに戻る</a>　／　<a href="./salary.html">給料管理を見る</a></section>
+</main></div><script type="module" src="./customers-cloud.js"></script></body></html>
