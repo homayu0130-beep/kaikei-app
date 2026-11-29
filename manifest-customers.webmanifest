@@ -1,0 +1,19 @@
+{
+  "name": "お客様管理カルテ",
+  "short_name": "お客様",
+  "id": "./customers.html",
+  "start_url": "./customers.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#FFF0F6",
+  "theme_color": "#D780A2",
+  "icons": [
+    {
+      "src": "./icon-customers.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ],
+  "lang": "ja"
+}
