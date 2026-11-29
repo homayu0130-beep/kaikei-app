@@ -164,26 +164,55 @@ function render(){
  const fav=text("button",current.favorite?"★ お気に入り済み":"☆ お気に入り",current.favorite?"favorite active":"favorite");
  fav.type="button";fav.setAttribute("aria-pressed",String(current.favorite));fav.onclick=()=>toggleFavorite(current,fav);
  profile.append(title,fav);detail.append(profile);
- const stats=text("div","","statsCards");
- for(const [name,value] of [["来店回数",current.visits.length+"回"],["最終来店",current.last],["前回からの間隔",current.lastGap!==null?current.lastGap+"日":"記録なし"],["平均来店間隔",current.averageGap!==null?"約"+current.averageGap+"日":"記録なし"]]){
-  const c=text("div","","miniStat");c.append(text("div",name,"muted"),text("strong",value));stats.append(c);
- }
- detail.append(stats);
- const last=current.visits[0],prev=text("section","","previous");
- prev.append(text("strong","🕒 前回の来店情報"));
- prev.append(text("div",visitDay(last)+" ／ "+last.store,"meta"));
- prev.append(text("div",last.course+"分 ／ "+Y(last.total),"meta"));
- if(last.hotelName||last.area)prev.append(text("div",[last.hotelName,last.area].filter(Boolean).join(" ／ "),"meta"));
- if(last.nomination>0)prev.append(text("div","リピート・指名料あり","meta"));
- else prev.append(text("div","指名・リピートは要確認","meta"));
+ const last=current.visits[0],note=notesFor(current.key);
+ // Important details first: last visit and a short reminder for the next appointment.
+ const prev=text("section","","previous");
+ prev.append(text("strong","🕒 前回の来店"));
+ const visitMain=text("div",visitDay(last)+"　"+last.store+"　"+last.course+"分","previousMain");prev.append(visitMain);
+ const location=[last.hotelName,last.area].filter(Boolean).join(" ／ ");
+ if(location)prev.append(text("div","場所： "+location,"meta"));
+ if(last.bookingTime)prev.append(text("div","時間： "+last.bookingTime,"meta"));
+ prev.append(text("div","会計： "+Y(last.total),"meta"));
+ const latestMemo=visitNotes[last.id]||last.memo||"";
+ if(latestMemo)prev.append(text("div","前回メモ： "+latestMemo,"lastMemo"));
  detail.append(prev);
- const note=notesFor(current.key),panel=text("section","","memoPanel");panel.append(text("h3","💚 お客様の好み・接客メモ"));
- for(const [label,field,placeholder,max] of [["お客様の好み","preferences","好みやリクエスト",1000],["次回の接客メモ","serviceMemo","次回に覚えておきたいこと",2000]]){
-  const lab=text("label",label),input=document.createElement("textarea");input.dataset.field=field;input.value=note[field]||"";input.maxLength=max;input.rows=2;input.placeholder=placeholder;lab.append(input);panel.append(lab);
+ const reminder=text("section","","reminderPanel");
+ const reminderTop=text("div","","row");
+ reminderTop.append(text("strong","💚 次回覚えておくこと"));
+ const editReminder=text("button","編集","candy");editReminder.type="button";
+ reminderTop.append(editReminder);reminder.append(reminderTop);
+ const reminderValue=text("p",note.serviceMemo||"まだメモはありません。","reminderValue");
+ reminder.append(reminderValue);
+ const reminderEditor=document.createElement("div");reminderEditor.className="hidden";
+ const reminderInput=document.createElement("textarea");reminderInput.value=note.serviceMemo||"";reminderInput.maxLength=2000;reminderInput.rows=3;reminderInput.placeholder="次回に覚えておきたいこと";
+ const reminderSave=text("button","保存する","primary");reminderSave.type="button";
+ const reminderStatus=text("p","","muted message");reminderStatus.setAttribute("role","status");
+ reminderSave.onclick=async()=>{await saveCustomerNotes(current.key,note.preferences||"",reminderInput.value.trim(),reminderSave,reminderStatus);
+  if(reminderStatus.textContent.startsWith("✓")){reminderValue.textContent=reminderInput.value.trim()||"まだメモはありません。";reminderEditor.classList.add("hidden");reminderValue.classList.remove("hidden")}};
+ reminderEditor.append(reminderInput,reminderSave,reminderStatus);reminder.append(reminderEditor);
+ editReminder.onclick=()=>{const opened=reminderEditor.classList.toggle("hidden")===false;reminderValue.classList.toggle("hidden",opened);editReminder.textContent=opened?"閉じる":"編集"};
+ detail.append(reminder);
+ const quick=text("div","","quickStats");
+ for(const [name,value] of [["来店",current.visits.length+"回"],["最終来店",current.last],["平均間隔",current.averageGap!==null?"約"+current.averageGap+"日":"—"]]){
+  const stat=text("div","","quickStat");stat.append(text("span",name),text("strong",value));quick.append(stat);
  }
- const save=text("button","メモを保存","primary"),status=text("p","","muted message");save.type="button";status.setAttribute("role","status");
- save.onclick=()=>saveCustomerNotes(current.key,panel.querySelector('[data-field="preferences"]').value.trim(),panel.querySelector('[data-field="serviceMemo"]').value.trim(),save,status);
- panel.append(save,status);detail.append(panel);
+ detail.append(quick);
+ // Keep only two memo types: customer-wide notes and per-visit notes.
+ const overall=document.createElement("details");overall.className="foldPanel";
+ const overallTitle=text("summary","📝 お客様全体のメモ・好み");overall.append(overallTitle);
+ const noteBox=text("section","","memoPanel");
+ const preferencesLabel=text("label","好み・リクエスト");
+ const preferencesInput=document.createElement("textarea");preferencesInput.value=note.preferences||"";preferencesInput.maxLength=1000;preferencesInput.rows=2;
+ preferencesInput.placeholder="好きな話題やリクエスト";preferencesLabel.append(preferencesInput);
+ const overallReminderLabel=text("label","次回覚えておくこと");
+ const overallReminderInput=document.createElement("textarea");overallReminderInput.value=note.serviceMemo||"";overallReminderInput.maxLength=2000;overallReminderInput.rows=2;
+ overallReminderInput.placeholder="次回に覚えておきたいこと";overallReminderLabel.append(overallReminderInput);
+ const overallSave=text("button","お客様メモを保存","primary");overallSave.type="button";
+ const overallStatus=text("p","","muted message");overallStatus.setAttribute("role","status");
+ overallSave.onclick=async()=>{await saveCustomerNotes(current.key,preferencesInput.value.trim(),overallReminderInput.value.trim(),overallSave,overallStatus);
+  if(overallStatus.textContent.startsWith("✓"))reminderValue.textContent=overallReminderInput.value.trim()||"まだメモはありません。"};
+ noteBox.append(preferencesLabel,overallReminderLabel,overallSave,overallStatus);overall.append(noteBox);
+ detail.append(overall);
  const aliases=text("section","","aliasBox");aliases.append(text("h3","🔗 同じお客様の名前をまとめる"));
  aliases.append(text("p","統合しても会計履歴の名前や金額は変更しません。違う人は統合しないでください。","muted"));
  const merged=current.sourceKeys.filter(key=>key!==current.key);
@@ -205,9 +234,13 @@ function render(){
   button.onclick=()=>{if(!sel.value){saveStatus(message,"統合する名前を選んでください。");return}mergeCustomerNames(current,sel.value,button,message)};
   aliases.append(sel,button,message);
  }else if(!merged.length)aliases.append(text("p","同じ店舗に統合候補がありません。","muted"));
- detail.append(aliases);
- detail.append(text("h3","📅 来店履歴・その日のメモ"));
- for(const r of current.visits)appendVisitCard(detail,r);
+ const aliasFold=document.createElement("details");aliasFold.className="foldPanel";
+ aliasFold.append(text("summary","🔗 名前をまとめる・解除する"));
+ aliasFold.append(aliases);detail.append(aliasFold);
+ const historyFold=document.createElement("details");historyFold.className="foldPanel historyFold";
+ historyFold.append(text("summary","📅 来店履歴・その日のメモ（"+current.visits.length+"件）"));
+ for(const r of current.visits)appendVisitCard(historyFold,r);
+ detail.append(historyFold);
 }
 function attach(){
  if(!user)return;
