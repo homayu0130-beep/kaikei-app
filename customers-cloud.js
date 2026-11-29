@@ -3,7 +3,7 @@ import {getAuth,onAuthStateChanged,GoogleAuthProvider,signInWithPopup,signOut} f
 import {getFirestore,collection,onSnapshot,doc,setDoc,serverTimestamp} from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 const app=initializeApp({apiKey:"AIzaSyD_recBEQb3-_zSX7csc2eDpovdMFCBnWw",authDomain:"kaikei-kyuryo-e6479.firebaseapp.com",projectId:"kaikei-kyuryo-e6479",storageBucket:"kaikei-kyuryo-e6479.firebasestorage.app",messagingSenderId:"928238559312",appId:"1:928238559312:web:5b5d4d2a4e89955f1db155"},"customers-private");
 const auth=getAuth(app),db=getFirestore(app),$=id=>document.getElementById(id),Y=v=>"¥"+Math.round(v||0).toLocaleString("ja-JP");
-let user=null,unsubscribe=null,unsubscribeNotes=null,records=[],customerNotes={},selected="";
+let user=null,unsubscribe=null,unsubscribeNotes=null,unsubscribeVisits=null,records=[],customerNotes={},visitNotes={},selected="",favoriteOnly=false;
 const norm=s=>String(s||"").normalize("NFKC").trim().replace(/[\s　]+/g,"").replace(/(?:さま|様)$/,"").toLowerCase();
 const text=(tag,value,className="")=>{const el=document.createElement(tag);el.textContent=String(value);if(className)el.className=className;return el};
 function jstDay(d){try{const parts=new Intl.DateTimeFormat("en-US",{timeZone:"Asia/Tokyo",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date(d));const p=Object.fromEntries(parts.map(x=>[x.type,x.value]));return p.year+"-"+p.month+"-"+p.day}catch{return "日付不明"}}
@@ -22,91 +22,192 @@ async function saveCustomerNotes(key,preferences,serviceMemo,button,status){
  try{
   await setDoc(doc(db,"users",user.uid,"customerNotes",id),{
    key,preferences,serviceMemo,updatedAt:serverTimestamp()
-  });
-  customerNotes[key]={preferences,serviceMemo};
+  },{merge:true});
+  customerNotes[key]={...customerNotes[key],preferences,serviceMemo};
   status.textContent="✓ お客様メモを保存しました。";
  }catch(e){status.textContent="保存できませんでした："+String(e?.code||"接続エラー")}
  finally{button.disabled=false}
 }
+// All customer extras live outside accountingRecords: no recalculations and no irreversible edits.
+function dayToUTC(day){if(!/^\d{4}-\d\d-\d\d$/.test(day))return null;const d=Date.parse(day+"T12:00:00Z");return Number.isFinite(d)?d:null}
+function dayDifference(a,b){const x=dayToUTC(a),y=dayToUTC(b);return x!==null&&y!==null?Math.round((x-y)/86400000):null}
+function aliasOwners(){
+ const owners=new Map();
+ for(const [target,profile] of Object.entries(customerNotes)){
+  if(!profile||!Array.isArray(profile.aliases))continue;
+  for(const alias of profile.aliases){
+   if(typeof alias!=="string"||alias===target||owners.has(alias))continue;
+   owners.set(alias,target);
+  }
+ }
+ return owners;
+}
 function collect(){
- const groups=new Map(),unnamed=[];
+ const raw=new Map(),unnamed=[];
  for(const rec of records){
   const key=keyFor(rec);
   if(!key){unnamed.push(rec);continue}
-  if(!groups.has(key))groups.set(key,{key,name:bookingName(rec),store:rec.store,visits:[]});
-  groups.get(key).visits.push(rec);
+  if(!raw.has(key))raw.set(key,{key,name:bookingName(rec),store:rec.store,visits:[]});
+  raw.get(key).visits.push(rec);
+ }
+ const owner=aliasOwners(),groups=new Map();
+ for(const [key,person] of raw){
+  // Aliases only apply within the same shop, and only to an explicitly chosen existing target.
+  const target=owner.get(key);
+  const main=target&&raw.has(target)&&target.split("|")[0]===person.store?target:key;
+  if(!groups.has(main)){
+   const targetRecord=raw.get(main)||person;
+   groups.set(main,{key:main,name:targetRecord.name,store:targetRecord.store,visits:[],sourceKeys:[],favorite:!!customerNotes[main]?.favorite});
+  }
+  const group=groups.get(main);group.visits.push(...person.visits);group.sourceKeys.push(key);
  }
  const items=[...groups.values()];
- for(const customer of items){
-  customer.visits.sort((a,b)=>visitDay(b).localeCompare(visitDay(a))||String(b.date).localeCompare(String(a.date)));
-  customer.last=visitDay(customer.visits[0]);
-  customer.total=customer.visits.reduce((x,r)=>x+Number(r.total||0),0);
-  customer.codes=[...new Set(customer.visits.map(v=>v.bookingCode).filter(Boolean))];
-  customer.names=[...new Set(customer.visits.map(v=>bookingName(v)))];
+ for(const c of items){
+  c.visits.sort((a,b)=>visitDay(b).localeCompare(visitDay(a))||String(b.date).localeCompare(String(a.date)));
+  c.last=visitDay(c.visits[0]);
+  c.total=c.visits.reduce((x,r)=>x+(Number(r.total)||0),0);
+  c.codes=[...new Set(c.visits.map(v=>v.bookingCode).filter(Boolean))];
+  c.names=[...new Set(c.visits.map(v=>bookingName(v)))];
+  c.sourceKeys=[...new Set(c.sourceKeys)];
+  const days=[...new Set(c.visits.map(visitDay).filter(d=>dayToUTC(d)!==null))].sort().reverse();
+  c.lastGap=days.length>1?dayDifference(days[0],days[1]):null;
+  const intervals=days.slice(0,-1).map((day,i)=>dayDifference(day,days[i+1])).filter(v=>v!==null&&v>=0);
+  c.averageGap=intervals.length?Math.round(intervals.reduce((a,b)=>a+b,0)/intervals.length):null;
  }
- items.sort((a,b)=>b.last.localeCompare(a.last)||a.name.localeCompare(b.name));
+ items.sort((a,b)=>Number(b.favorite)-Number(a.favorite)||b.last.localeCompare(a.last)||a.name.localeCompare(b.name));
  return {items,unnamed};
+}
+function saveStatus(e,message){e.textContent=message;e.classList.toggle("error",message.includes("できません")||message.includes("エラー"))}
+async function toggleFavorite(customer,button){
+ if(!user)return;button.disabled=true;
+ const key=customer.key,next=!customer.favorite;
+ try{
+  await setDoc(doc(db,"users",user.uid,"customerNotes",noteDocumentId(key)),{key,favorite:next,updatedAt:serverTimestamp()},{merge:true});
+  customerNotes[key]={...customerNotes[key],favorite:next};render();
+ }catch(e){button.disabled=false;alert("お気に入りを更新できませんでした："+String(e?.code||"接続エラー"))}
+}
+async function mergeCustomerNames(customer,sourceKey,button,status){
+ if(!user||sourceKey===customer.key)return;
+ const {items}=collect();
+ const source=items.find(c=>c.key===sourceKey);
+ if(!source||source.store!==customer.store||!window.confirm("「"+source.name+"」の来店履歴を「"+customer.name+"」にまとめますか？\n元の会計履歴・金額・お客様名は変更しません。後から解除できます。"))return;
+ const profile=notesFor(customer.key),aliases=[...new Set([...(profile.aliases||[]),sourceKey])];
+ button.disabled=true;saveStatus(status,"統合を保存しています…");
+ try{
+  await setDoc(doc(db,"users",user.uid,"customerNotes",noteDocumentId(customer.key)),{key:customer.key,aliases,updatedAt:serverTimestamp()},{merge:true});
+  customerNotes[customer.key]={...customerNotes[customer.key],aliases};
+  render();
+ }catch(e){button.disabled=false;saveStatus(status,"統合を保存できませんでした："+String(e?.code||"接続エラー"))}
+}
+async function unmergeCustomerName(customer,sourceKey,button,status){
+ if(!user||!window.confirm("この名前の統合を解除しますか？\n来店履歴は元の名前別に表示されます。"))return;
+ const aliases=(notesFor(customer.key).aliases||[]).filter(x=>x!==sourceKey);
+ button.disabled=true;saveStatus(status,"解除しています…");
+ try{
+  await setDoc(doc(db,"users",user.uid,"customerNotes",noteDocumentId(customer.key)),{key:customer.key,aliases,updatedAt:serverTimestamp()},{merge:true});
+  customerNotes[customer.key]={...customerNotes[customer.key],aliases};
+  render();
+ }catch(e){button.disabled=false;saveStatus(status,"解除できませんでした："+String(e?.code||"接続エラー"))}
+}
+async function saveVisitMemo(rec,content,button,status){
+ if(!user||!rec?.id)return;
+ if(content.length>1500){saveStatus(status,"メモは1500文字以内で入力してください。");return}
+ button.disabled=true;saveStatus(status,"保存中…");
+ try{
+  await setDoc(doc(db,"users",user.uid,"customerVisitNotes",rec.id),{memo:content,updatedAt:serverTimestamp()},{merge:true});
+  visitNotes[rec.id]=content;saveStatus(status,"✓ 来店メモを保存しました。");
+ }catch(e){saveStatus(status,"メモを保存できませんでした："+String(e?.code||"接続エラー"))}
+ finally{button.disabled=false}
+}
+function appendVisitCard(detail,r){
+ const card=text("article","","visit");
+ const head=text("div","","row");head.append(text("strong",visitDay(r)),text("strong",Y(r.total)));card.append(head);
+ card.append(text("div",r.store+" ／ "+r.course+"分 "+(r.mode||"通常"),"label"));
+ if(r.bookingTime)card.append(text("div","予約時刻："+r.bookingTime,"muted"));
+ if(r.hotelName||r.area)card.append(text("div","場所："+[r.hotelName,r.area].filter(Boolean).join("／"),"muted"));
+ if(r.bookingCode)card.append(text("div","会員番号："+r.bookingCode,"muted"));
+ if(r.memo)card.append(text("div","会計メモ："+r.memo,"muted"));
+ const note=document.createElement("details");note.className="visitNote";
+ const summary=text("summary",visitNotes[r.id]?"✏️ この日のメモあり（タップして編集）":"＋ この日のメモを追加");note.append(summary);
+ const input=document.createElement("textarea");input.value=visitNotes[r.id]||"";input.maxLength=1500;input.placeholder="この日の会話・次回への申し送りなど";note.append(input);
+ const save=text("button","メモを保存","candy");save.type="button";
+ const status=text("p","","muted");status.setAttribute("role","status");
+ save.onclick=async()=>{await saveVisitMemo(r,input.value.trim(),save,status);if(!status.classList.contains("error"))summary.textContent=input.value.trim()?"✏️ この日のメモあり（タップして編集）":"＋ この日のメモを追加"};
+ note.append(save,status);card.append(note);detail.append(card);
 }
 function render(){
  if(!user)return;
- const {items,unnamed}=collect(),q=norm($("customerSearch").value),shown=items.filter(c=>!q||[c.name,c.store,...c.codes,...c.names].some(s=>norm(s).includes(q)));
- $("customerCount").textContent=items.length+"名の仮グループ ／ "+records.length+"件の会計";
+ const {items,unnamed}=collect(),q=norm($("customerSearch").value);
+ const shown=items.filter(c=>(!favoriteOnly||c.favorite)&&(!q||[c.name,c.store,...c.codes,...c.names].some(s=>norm(s).includes(q))));
+ $("filterAll").classList.toggle("active",!favoriteOnly);$("filterFavorite").classList.toggle("active",favoriteOnly);
+ $("customerCount").textContent=items.length+"名 ／ "+records.length+"件の来店記録";
  const list=$("customers");list.replaceChildren();
  if(!shown.length)list.append(text("p","該当するお客様はいません。","muted"));
  for(const c of shown){
   const b=text("button","");b.type="button";b.className="customer"+(selected===c.key?" selected":"");
-  const top=text("div","");top.className="row";top.append(text("b",c.name+" 様"),text("span",c.visits.length+"件","pill"));b.append(top);
-  b.append(text("div",c.store+" ／ 最終来店 "+c.last,"stats"));
+  const top=text("div","","row"),title=text("span","");
+  if(c.favorite)title.append(text("span","★","favoriteSmall"));
+  title.append(text("b",c.name+" 様"));top.append(title,text("span",c.visits.length+"回","pill"));b.append(top);
+  const gap=c.lastGap!==null?" ／ 前回から"+c.lastGap+"日":"";
+  b.append(text("div",c.store+" ／ 最終 "+c.last+gap,"stats"));
   b.onclick=()=>{selected=c.key;render();$("customerDetailsCard").scrollIntoView({behavior:"smooth",block:"start"})};
   list.append(b);
  }
- const count=$("unnamed");count.replaceChildren();
- count.append(text("p",unnamed.length+"件（名前が未入力の履歴）"));
- if(unnamed.length){const recent=unnamed.slice().sort((a,b)=>visitDay(b).localeCompare(visitDay(a))).slice(0,5);
-  for(const r of recent)count.append(text("div",visitDay(r)+" ／ "+r.store+" ／ "+r.course+"分 ／ "+Y(r.total),"muted"));
- }
+ const missing=$("unnamed");missing.replaceChildren();
+ missing.append(text("p",unnamed.length+"件（お客様名未入力）"));
+ for(const r of unnamed.slice().sort((a,b)=>visitDay(b).localeCompare(visitDay(a))).slice(0,5))missing.append(text("div",visitDay(r)+" ／ "+r.store+" ／ "+r.course+"分 ／ "+Y(r.total),"muted"));
  const current=items.find(c=>c.key===selected);
- $("detailsTitle").textContent=current?current.name+" 様の来店履歴":"お客様を選んでください";
+ $("detailsTitle").textContent=current?"お客様プロフィール 🌼":"お客様を選んでください";
  const detail=$("details");detail.replaceChildren();
- if(!current){detail.append(text("p","お客様を選ぶと来店履歴が表示されます。","muted"));return}
- const summary=text("div","","summary");
- summary.append(text("div","店舗："+current.store));
- summary.append(text("div","来店回数："+current.visits.length+"回"));
- summary.append(text("div","最終来店："+current.last));
- summary.append(text("div","会計の合計："+Y(current.total),"amount"));
- if(current.codes.length)summary.append(text("div","会員番号："+current.codes.join(" ／ "),"muted"));
- if(current.names.length>1)summary.append(text("p","名前の表記が異なる記録を含みます。同じ方か確認してください。","muted"));
- detail.append(summary);
- const note=notesFor(current.key);
- const panel=text("section","","memoPanel");
- panel.append(text("h3","好み・接客メモ（自分専用）"));
- const preferencesLabel=text("label","お客様の好み");
- const preferencesInput=document.createElement("textarea");
- preferencesInput.placeholder="例：会話の雰囲気・好きな飲み物・リクエスト";
- preferencesInput.maxLength=1000;preferencesInput.rows=3;preferencesInput.value=note.preferences||"";
- preferencesLabel.append(preferencesInput);
- const memoLabel=text("label","次回の接客メモ");
- const memoInput=document.createElement("textarea");
- memoInput.placeholder="例：前回の話題・次回確認したいこと";
- memoInput.maxLength=2000;memoInput.rows=3;memoInput.value=note.serviceMemo||"";
- memoLabel.append(memoInput);
- const saveButton=text("button","このお客様のメモを保存","primary");
- saveButton.type="button";
- const status=text("p","","muted message");status.setAttribute("role","status");
- saveButton.onclick=()=>saveCustomerNotes(current.key,preferencesInput.value.trim(),memoInput.value.trim(),saveButton,status);
- panel.append(preferencesLabel,memoLabel,saveButton,status);
- detail.append(panel);
- detail.append(text("h3","来店履歴"));
- for(const r of current.visits){
-  const card=text("div","","visit");
-  const head=text("div","","row");head.append(text("strong",visitDay(r)),text("strong",Y(r.total)));card.append(head);
-  card.append(text("div",r.store+" ／ "+r.course+"分 "+(r.mode||"通常"),"label"));
-  if(r.bookingTime)card.append(text("div","予約時刻："+r.bookingTime,"muted"));
-  if(r.hotelName||r.area)card.append(text("div","場所："+[r.hotelName,r.area].filter(Boolean).join("／"),"muted"));
-  if(r.bookingCode)card.append(text("div","会員番号："+r.bookingCode,"muted"));
-  if(r.memo)card.append(text("div","メモ："+r.memo,"muted"));
-  detail.append(card);
+ if(!current){detail.append(text("p","一覧からお客様を選ぶと、前回の来店情報やメモが見られます。","muted"));return}
+ const profile=text("div","","profileHeader"),title=text("h3",current.name+" 様","profileName");
+ const fav=text("button",current.favorite?"★ お気に入り済み":"☆ お気に入り",current.favorite?"favorite active":"favorite");
+ fav.type="button";fav.setAttribute("aria-pressed",String(current.favorite));fav.onclick=()=>toggleFavorite(current,fav);
+ profile.append(title,fav);detail.append(profile);
+ const stats=text("div","","statsCards");
+ for(const [name,value] of [["来店回数",current.visits.length+"回"],["最終来店",current.last],["前回からの間隔",current.lastGap!==null?current.lastGap+"日":"記録なし"],["平均来店間隔",current.averageGap!==null?"約"+current.averageGap+"日":"記録なし"]]){
+  const c=text("div","","miniStat");c.append(text("div",name,"muted"),text("strong",value));stats.append(c);
  }
+ detail.append(stats);
+ const last=current.visits[0],prev=text("section","","previous");
+ prev.append(text("strong","🕒 前回の来店情報"));
+ prev.append(text("div",visitDay(last)+" ／ "+last.store,"meta"));
+ prev.append(text("div",last.course+"分 ／ "+Y(last.total),"meta"));
+ if(last.hotelName||last.area)prev.append(text("div",[last.hotelName,last.area].filter(Boolean).join(" ／ "),"meta"));
+ if(last.nomination>0)prev.append(text("div","リピート・指名料あり","meta"));
+ else prev.append(text("div","指名・リピートは要確認","meta"));
+ detail.append(prev);
+ const note=notesFor(current.key),panel=text("section","","memoPanel");panel.append(text("h3","💚 お客様の好み・接客メモ"));
+ for(const [label,field,placeholder,max] of [["お客様の好み","preferences","好みやリクエスト",1000],["次回の接客メモ","serviceMemo","次回に覚えておきたいこと",2000]]){
+  const lab=text("label",label),input=document.createElement("textarea");input.dataset.field=field;input.value=note[field]||"";input.maxLength=max;input.rows=2;input.placeholder=placeholder;lab.append(input);panel.append(lab);
+ }
+ const save=text("button","メモを保存","primary"),status=text("p","","muted message");save.type="button";status.setAttribute("role","status");
+ save.onclick=()=>saveCustomerNotes(current.key,panel.querySelector('[data-field="preferences"]').value.trim(),panel.querySelector('[data-field="serviceMemo"]').value.trim(),save,status);
+ panel.append(save,status);detail.append(panel);
+ const aliases=text("section","","aliasBox");aliases.append(text("h3","🔗 同じお客様の名前をまとめる"));
+ aliases.append(text("p","統合しても会計履歴の名前や金額は変更しません。違う人は統合しないでください。","muted"));
+ const merged=current.sourceKeys.filter(key=>key!==current.key);
+ for(const key of merged){
+  const row=text("div","","aliasRow");
+  const name=key.split("|").slice(1).join("|");
+  row.append(text("span","✓ "+name),text("button","統合を解除"));
+  const b=row.lastChild;b.type="button";
+  const st=text("p","","muted");b.onclick=()=>unmergeCustomerName(current,key,b,st);
+  aliases.append(row,st);
+ }
+ const candidates=items.filter(c=>c.store===current.store&&c.key!==current.key&&!c.sourceKeys.includes(current.key));
+ if(candidates.length){
+  const sel=document.createElement("select");sel.setAttribute("aria-label","統合する名前");
+  sel.append(new Option("同じお客様の名前を選ぶ",""));
+  for(const c of candidates)sel.append(new Option(c.name+"（"+c.visits.length+"件）",c.key));
+  const button=text("button","選んだ名前をまとめる","candy");button.type="button";
+  const message=text("p","","muted");message.setAttribute("role","status");
+  button.onclick=()=>{if(!sel.value){saveStatus(message,"統合する名前を選んでください。");return}mergeCustomerNames(current,sel.value,button,message)};
+  aliases.append(sel,button,message);
+ }else if(!merged.length)aliases.append(text("p","同じ店舗に統合候補がありません。","muted"));
+ detail.append(aliases);
+ detail.append(text("h3","📅 来店履歴・その日のメモ"));
+ for(const r of current.visits)appendVisitCard(detail,r);
 }
 function attach(){
  if(!user)return;
