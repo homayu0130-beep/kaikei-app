@@ -9,9 +9,10 @@ header h1{font-size:23px;margin:0}header small{color:#e0f4e6}
 .card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px;margin:12px 0;box-shadow:0 4px 15px #1744260a}
 h2{font-size:18px;margin:0 0 10px}h3{font-size:15px;margin:0 0 8px}
 .muted{font-size:12px;color:var(--sub)}.error{color:#a03636}
-button,input,select{font:inherit}button{background:#fff;color:var(--green);border:1px solid #b7d8c0;border-radius:10px;padding:10px 14px;cursor:pointer;font-weight:700}
+button,input,select,textarea{font:inherit}button{background:#fff;color:var(--green);border:1px solid #b7d8c0;border-radius:10px;padding:10px 14px;cursor:pointer;font-weight:700}
 button.primary{background:var(--green);border-color:var(--green);color:#fff}
-input,select{display:block;width:100%;border:1px solid #bfd9c5;background:#fff;border-radius:10px;padding:12px;color:var(--ink)}
+input,select,textarea{display:block;width:100%;border:1px solid #bfd9c5;background:#fff;border-radius:10px;padding:12px;color:var(--ink)}
+textarea{resize:vertical;min-height:92px}.memoPanel{border:1px solid #c5e1cc;background:#f4fcf5;padding:13px;border-radius:14px;margin:12px 0}.memoPanel h3{color:#185a37}.memoPanel button{margin-top:10px}.memoPanel .message{margin-top:7px;min-height:18px}
 label{display:block;color:var(--sub);font-weight:700;margin:9px 0 5px}
 .row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.hidden{display:none!important}
 .customer{width:100%;text-align:left;display:block;background:#fff;padding:13px 14px;margin:9px 0;border-radius:14px;border:1px solid var(--line)}
@@ -31,7 +32,7 @@ a{color:#16673d}.cols{display:grid;grid-template-columns:1fr;gap:12px}
 <section class="card"><div class="row"><div><strong id="accountName">ログイン中</strong><div class="muted" id="syncStatus">会計履歴を読み込み中…</div></div><div class="row"><button type="button" id="refresh">再読み込み</button><button type="button" id="logout">ログアウト</button></div></div></section>
 <section class="card"><h2>お客様を探す</h2><input id="customerSearch" type="search" autocomplete="off" placeholder="お客様名・会員番号・店舗で検索" aria-label="お客様検索"/>
 <div class="row" style="margin-top:10px"><span id="customerCount" class="muted">読込中…</span><span class="pill">会計保存と同時に反映</span></div>
-<p class="muted">同じ店舗・同じ名前の来店履歴を仮にまとめます。同姓同名の可能性があるため、別人なら確認してください。名前のない履歴は自動で誰かに割り当てません。</p></section>
+<p class="muted">同じ店舗・同じ名前の来店履歴を仮にまとめます。同姓同名の可能性があるため、別人なら確認してください。名前のない履歴は自動で誰かに割り当てません。</p><p class="muted">好み・接客メモは本人のGoogleアカウントで保存し、会計や給料には反映しません。</p></section>
 <div class="cols"><section class="card"><h2>お客様一覧</h2><div id="customers" aria-live="polite">読み込み中…</div></section>
 <section class="card" id="customerDetailsCard"><h2 id="detailsTitle">お客様を選んでください</h2><div id="details">左の一覧からお客様を選ぶと来店履歴が表示されます。</div></section></div>
 <section class="card"><h2>名前のない会計履歴</h2><div id="unnamed" class="muted"></div><p class="muted">既存の会計履歴を編集してお客様名を入力すると、こちらの一覧にも反映されます。元の会計金額は変わりません。</p></section>
