@@ -119,6 +119,9 @@
 <div><label class="label" for="received">お客様からお預かりした額（円）</label><input class="input" id="received" type="number" min="0" inputmode="numeric" placeholder="例：60000" /></div>
 <div id="feeStatus" class="status warn" role="status" aria-live="polite">コース・オプションなどからお会計金額を自動計算します。</div>
 <div class="change"><div class="muted">おつり</div><div id="changeAmount" class="big">—</div><div class="muted" id="changeNote">お預かり金を入力してください。</div></div>
+<label class="label" for="customerName">お客様名（任意・お客様管理にも自動記録）</label>
+<input class="input" id="customerName" type="text" maxlength="80" autocomplete="off" placeholder="例：かとう様（LINEからの入力にも対応）"/>
+<p class="muted">会計を保存すると、お客様管理の来店履歴にも自動反映されます。名前が不明なら空欄でも会計は保存できます。</p>
 <div class="serviceDateBox" id="serviceDateBox">
 <label class="label" for="serviceDate">来店日・実際の利用日【必須】</label>
 <p class="muted">お客様が来店した日付を選択。給料管理にもこの日付で反映します。今日の日付は自動で入りません。</p>
@@ -164,7 +167,9 @@
 <div class="sectionTitle"><b>6</b> 会計履歴</div><p class="muted">「編集」から実際の利用日を変更できます。給料管理の日付にも反映されます。保存日時・金額はそのまま残します。</p>
 
 <div class="row2"><select id="recordFilter" class="input" aria-label="履歴の店舗"><option value="all">すべての店舗</option><option value="0">NEXUS</option><option value="1">もし亀</option><option value="2">リセット</option><option value="3">アクア</option></select><input id="recordSearch" class="input" placeholder="地域・メモで検索" /></div>
-<p id="recordCount" class="muted"></p><div id="recordList"></div>
+<p id="recordCount" class="muted"></p>
+<p class="muted"><a href="./customers.html">お客様別の来店履歴を開く</a>（Googleログインが必要）</p>
+<div id="recordList"></div>
 <div class="row2" style="margin-top:12px"><button class="btn" type="button" id="exportCsv">履歴をCSVで保存</button><button class="btn" type="button" id="exportJson">バックアップ（JSON）</button></div>
 <label class="label" for="importJson">バックアップを復元（JSON）</label><input id="importJson" class="input" type="file" accept=".json,application/json" />
 <p id="backupMessage" class="muted" role="status"></p>
@@ -467,7 +472,7 @@ if(travel===null)missing.push('交通費');if(si===3&&$('nom').checked&&blank('a
 
 // 延長料金の二人分適用はユーザーが確認したルール。
 const complete=missing.length===0;
-return {store:store().name,si,mode:three?(si===3?'Wセラピスト':'3P'):'通常',threeMode:mode,course:course().m,base,threeFee,travel,hotelName:$('hotelName').value.trim(),hotelAddress:$('hotelAddress').value.trim(),bookingTime:lineDraft.time||'',bookingName:lineDraft.name||'',bookingCode:lineDraft.memberCode||'',lineAdvertisedPrice:Number.isFinite(lineDraft.advertisedPrice)?lineDraft.advertisedPrice:null,lineDestination:lineDraft.destination||'',area:area?.name??'交通費直接入力',areaGroup:area?.group??'',nomination,change,extMinutes:m,ext,extRate,threeDouble,provisional:!complete&&three&&m>0&&threeDouble,options:opts,optionsTotal,discount,surcharge,total,received,changeDue:complete&&received!==null?received-total:null,missing,complete,serviceDate:$('serviceDate').value||null,memo:$('memo').value.trim()};
+return {store:store().name,si,mode:three?(si===3?'Wセラピスト':'3P'):'通常',threeMode:mode,course:course().m,base,threeFee,travel,hotelName:$('hotelName').value.trim(),hotelAddress:$('hotelAddress').value.trim(),bookingTime:lineDraft.time||'',bookingName:$('customerName').value.trim(),bookingCode:lineDraft.memberCode||'',lineAdvertisedPrice:Number.isFinite(lineDraft.advertisedPrice)?lineDraft.advertisedPrice:null,lineDestination:lineDraft.destination||'',area:area?.name??'交通費直接入力',areaGroup:area?.group??'',nomination,change,extMinutes:m,ext,extRate,threeDouble,provisional:!complete&&three&&m>0&&threeDouble,options:opts,optionsTotal,discount,surcharge,total,received,changeDue:complete&&received!==null?received-total:null,missing,complete,serviceDate:$('serviceDate').value||null,memo:$('memo').value.trim()};
 }
 function missingAction(c){
  const instructions=[];
@@ -746,7 +751,7 @@ function importLineBooking(append){
   area=null;lastAutoHotelKey='';
   $('travel').value='';$('hotelName').value='';$('hotelAddress').value='';$('search').value='';
   $('extMins').value='0';$('discount').value='0';$('surcharge').value='0';$('received').value='';
-  $('serviceDate').value='';$('memo').value='';
+  $('serviceDate').value='';$('customerName').value='';$('memo').value='';
   if(p.store){const index=stores.findIndex(s=>s.name===p.store);if(index>=0)si=index}
   switchStore();
   three=!!p.three&&si!==2;renderMode();
@@ -774,6 +779,7 @@ function importLineBooking(append){
  $('aquaNomWrap').classList.toggle('hidden',si!==3||!$('nom').checked);
  const previous=lineDraft.destination||'';
  Object.assign(lineDraft,p);
+ if(p.name)$('customerName').value=p.name;
  if(p.destination){
   if(append&&previous&&previous!==p.destination&&!previous.includes(p.destination))
    lineDraft.destination=previous+' ／ '+p.destination;
@@ -877,7 +883,7 @@ $('saveRecord').onclick=()=>{
  lastSavedDraft=signature;
  if(window.kaikeiCloud?.saveRecord)window.kaikeiCloud.saveRecord(item).catch(()=>{});
  if($('hotelName').value.trim())rememberHotel(false);
- $('serviceDate').value='';
+ $('serviceDate').value='';$('customerName').value='';lineDraft.name='';
  $('serviceDateMessage').textContent='次の会計は来店日を選び直してください。';
  $('saveMessage').textContent='✓ 来店日 '+item.serviceDate+' で会計履歴に保存しました。';
  $('saveMessage').className='successText small';renderRecords();renderDaily();
