@@ -3,8 +3,10 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
-<meta name="theme-color" content="#473729" />
+<meta name="theme-color" content="#B9687D" />
 <link rel="manifest" href="./manifest-accounting.webmanifest" />
+<link rel="icon" type="image/svg+xml" href="./icon-accounting.svg" />
+<link rel="apple-touch-icon" href="./icon-accounting.svg" />
 <title>会計アプリ｜NEXUS・もし亀・リセット・アクア</title>
 <style>
 :root{--bg:#f6f3ed;--paper:#fff;--ink:#30291f;--sub:#746a5d;--line:#e4ddd2;--brown:#493a2a;--gold:#a57a35;--soft:#f5ede0;--green:#21633e;--red:#a23630;--amber:#7c5822}
@@ -38,6 +40,45 @@
 @media print{body{background:#fff}body> .wrap,body>.footerbar{display:none!important}.overlay{position:static;padding:0;background:#fff}.overlay .customerButtons{display:none!important}.receipt{box-shadow:none;border:0;padding:8mm;border-radius:0}.overlayInner{max-width:none}@page{size:auto;margin:12mm}}
 
 #storeNote,#threeHint,#extensionNote{display:none!important}
+
+/* Rose-pink accounting theme: presentation only. Red warnings remain red. */
+:root{--bg:#fff6f8;--paper:#fff;--ink:#4d3540;--sub:#806976;--line:#edd4dd;--brown:#b9687d;--gold:#c97f99;--soft:#fff0f5;--green:#5a705f;--red:#a23630;--amber:#8e5927}
+body{background:linear-gradient(180deg,#fff1f5 0%,#fff8fa 460px,#fff5f8 100%);color:var(--ink)}
+.hero{background:linear-gradient(115deg,#b9687d,#d79cac 68%,#eed0dc);color:white;position:relative;overflow:hidden}
+.hero:after{content:"♡";position:absolute;right:18px;top:-37px;font-size:132px;opacity:.18;pointer-events:none}
+.hero small,.hero p{color:#fff5f8}
+.hero h1:before{content:"▦";display:inline-block;font-size:23px;margin-right:10px;vertical-align:1px}
+.card{border:1px solid var(--line);border-radius:18px;box-shadow:0 3px 16px #b56b8520}
+.sectionTitle{color:#934f67}.sectionTitle b{background:#ffe4ed;color:#a95977}
+.label{color:#896f7a}
+.input{border:1px solid #e8c8d4;background:#fff;border-radius:11px;color:var(--ink)}
+.btn{border-color:#e4becc;color:#855064;border-radius:11px;background:white}
+.btn.primary,.footbtn{background:#b9687d;border-color:#b9687d;color:white}
+.btn.gold{background:#f9e2ec;border-color:#e9b8ca;color:#8e4762}
+.btn.destructive{color:#a23630}
+.hint,.recordEditForm{background:#fff4f7;border-color:#f0d8e2;color:#795768}
+.linePreview,.course,.toggle,.quickOption{background:#fff8fa;border-color:#ebd1da}
+.course[aria-pressed="true"],.toggle[aria-pressed="true"]{background:#ffe3ed;border-color:#bd6c86}
+.quickOption span{color:#9c617a}
+.quickOption:active{background:#ffe5ee}
+.serviceDateBox{border-color:#cc859c;background:#fff0f5}
+.serviceDateBox .label{color:#8f4e67}
+.serviceDateBox.invalid{border-color:#bb3b35;background:#fff0ef}
+.summary,.dailySummary{background:linear-gradient(125deg,#ffe5ed,#fff2f6);border-color:#ecc3d2}
+.summary .big,.dailySummary .amount{color:#8d4660}
+.dailyKpis>div{background:#fff8fa}
+.dailyDay[aria-pressed="true"]{background:#f9e2eb;border-color:#c77d97}
+.tab.active{background:#b9687d;border-color:#b9687d}
+.status.good{background:#eaf4ed;color:#346347}
+.change{background:#fff0f5}
+.zoneHead span{color:#54434a}
+.goldzone{background:#f5dcdd}.orangezone{background:#f8e2d2}.yellowzone{background:#fcf1d4}.greenzone{background:#f1e2ee}.unknownzone{background:#f1ecee}
+.place{border-color:#ba8d9c44;color:#593c48}
+.place[aria-pressed="true"]{outline-color:#bf7b96}
+.footerbar{background:#fffafd;box-shadow:0 -3px 18px #af6e8124;border-top:1px solid #f0d6df}
+.footerbar strong{color:#8d4b64}
+.footbtn{border-radius:12px}
+button:focus-visible,input:focus-visible,select:focus-visible{outline-color:#c97f99}
 </style>
 </head>
 <body>
