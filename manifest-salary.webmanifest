@@ -1,0 +1,19 @@
+{
+  "name": "4店舗 給料管理",
+  "short_name": "給料",
+  "id": "./salary.html",
+  "start_url": "./salary.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#F7F0FF",
+  "theme_color": "#9873BE",
+  "icons": [
+    {
+      "src": "./icon-salary.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ],
+  "lang": "ja"
+}
