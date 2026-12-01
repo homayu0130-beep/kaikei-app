@@ -159,6 +159,13 @@ function scoped(){
 }
 function render(){
  if(!user)return;
+ // Do not display misleading zero totals while the account's records,
+ // diary counts, or pay rules are still loading independently.
+ if(!ready.records||!ready.diaries||!ready.settings){
+  for(const id of ["shopSalaryTotal","payTotal","privateOptionsTotal","shopTotal"])
+   if($(id))$(id).textContent="読み込み中…";
+  return;
+ }
  const list=scoped(),res=list.map(r=>({r,p:compute(r)}));
  const pending=res.filter(x=>x.p.amount===null).length;
  $("jobs").textContent=list.length+"件";
