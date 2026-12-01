@@ -234,17 +234,22 @@ function render(){
  const summary=document.createElement("div");summary.className="c3Summary";
  const dayExpense=entries.reduce((sum,x)=>sum+x.p.breakdown.filter(p=>p.name.startsWith("雑費控除")).reduce((v,p)=>v-p.amount,0),0);
  const dayBeforeExpense=dayNoOptions+dayExpense;
- appendMoneyRow(summary,"給料（雑費を引く前・オプションなし）",dayBeforeExpense);
- appendMoneyRow(summary,"雑費（控除）", -dayExpense);
  appendMoneyRow(summary,"🏪 お店からもらう給料"+(hasPending?" ※":""),dayNoOptions,true);
  appendMoneyRow(summary,"💗 お客様から直接もらうオプション",dayOptions);
  appendMoneyRow(summary,"✨ 合計受取額"+(hasPending?"（給料未確定あり）":""),dayNoOptions+dayOptions,true);
  detailHost.append(summary);
+ const details=document.createElement("details");details.className="salaryAllDetails";
+ const detailsTitle=document.createElement("summary");detailsTitle.textContent="計算の詳細を見る";details.append(detailsTitle);
+ const expenseBox=document.createElement("div");expenseBox.className="salaryExpenseDetails";
+ appendMoneyRow(expenseBox,"雑費を引く前の給料（オプションなし）",dayBeforeExpense);
+ appendMoneyRow(expenseBox,"雑費控除",-dayExpense);
+ appendMoneyRow(expenseBox,"お店からもらう給料",dayNoOptions,true);
+ details.append(expenseBox);
  const shopDailyCard=document.createElement("details");shopDailyCard.className="shopDailyTotal";
  const shopDailyLabel=document.createElement("summary");shopDailyLabel.className="shopDailyLabel";shopDailyLabel.textContent="お店に渡す会計額を見る（"+entries.length+"件分）";
  const shopDailyValue=document.createElement("strong");shopDailyValue.textContent=Y(dayShop);
  shopDailyCard.append(shopDailyLabel,shopDailyValue);
- detailHost.append(shopDailyCard);
+ details.append(shopDailyCard);
  for(const {r,p} of entries){
   const item=document.createElement("div");item.className="item";
   const line=document.createElement("div");line.className="flex";
@@ -273,8 +278,9 @@ function render(){
    const warning=document.createElement("div");warning.className="warn";
    warning.textContent="要確認："+p.missing.join("・");item.append(warning);
   }
-  detailHost.append(item);
+  details.append(item);
  }
+ detailHost.append(details);
  $("diaryBox").classList.remove("hidden");
  $("diaryCount").value=Number.isInteger(diaries[selectedDay])?String(diaries[selectedDay]):"";
 }
