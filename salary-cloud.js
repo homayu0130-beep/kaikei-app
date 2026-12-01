@@ -70,7 +70,7 @@ function appendMoneyRow(target,label,value,strong=false){
  const row=document.createElement("div");
  row.className="moneyRow"+(strong?" total":"");
  const l=document.createElement("span");l.textContent=label;
- const v=document.createElement(strong?"strong":"span");v.textContent=Y(value);
+ const v=document.createElement(strong?"strong":"span");v.textContent=value<0?"−"+Y(-value):Y(value);
  row.append(l,v);target.append(row);
 }
 function appendAmountGroup(target,title,rows,total,isPrivate=false){
@@ -148,8 +148,10 @@ function optionBackInPay(result){
  // 給料に加算されたオプションバックだけを抜き出す（店舗別の率やフルバック設定を尊重）。
  return result.breakdown.reduce((total,part)=>/オプション/.test(part.name)?total+part.amount:total,0);
 }
-function payWithoutOptions(result){
- return result.amount===null?null:result.amount-optionBackInPay(result);
+function payWithoutOptions(result,record){
+ // The customer pays full option prices directly. Treat those amounts as
+ // direct receipts, not wages paid by the shop.
+ return result.amount===null?null:result.amount-splitAmounts(record).optionsTotal;
 }
 function scoped(){
  const month=$("month").value,store=$("storeFilter").value;
@@ -161,7 +163,7 @@ function render(){
  const pending=res.filter(x=>x.p.amount===null).length;
  $("jobs").textContent=list.length+"件";
  $("sales").textContent=Y(list.reduce((v,r)=>v+n(r.total),0));
- const monthlyShopSalary=res.reduce((v,x)=>v+(payWithoutOptions(x.p)??0),0);
+ const monthlyShopSalary=res.reduce((v,x)=>v+(payWithoutOptions(x.p,x.r)??0),0);
  const monthlyCustomerOptions=list.reduce((v,r)=>v+splitAmounts(r).optionsTotal,0);
  $("shopSalaryTotal").textContent=Y(monthlyShopSalary)+(pending?" ※":"");
  $("payTotal").textContent=Y(monthlyShopSalary+monthlyCustomerOptions)+(pending?" ※":"");
@@ -180,7 +182,7 @@ function render(){
  if(!groups.has(selectedDay))selectedDay=sorted[0][0];
  for(const [day,entries] of sorted){
   const total=entries.reduce((v,x)=>v+(x.p.amount??0),0);
-  const noOptions=entries.reduce((v,x)=>v+(payWithoutOptions(x.p)??0),0);
+  const noOptions=entries.reduce((v,x)=>v+(payWithoutOptions(x.p,x.r)??0),0);
   const need=entries.filter(x=>x.p.amount===null).length;
   const shopTotal=entries.reduce((sum,x)=>sum+splitAmounts(x.r).shop,0);
   const optionTotal=entries.reduce((sum,x)=>sum+splitAmounts(x.r).optionsTotal,0);
@@ -201,11 +203,9 @@ function render(){
   line("🏪 お店からもらう給料",Y(noOptions)+(need?"（未確定あり）":""));
   line("💗 お客様から直接もらうオプション",Y(optionTotal));
   line("合計受取額",Y(noOptions+optionTotal)+(need?"（未確定あり）":""));
-  const other=document.createElement("div");other.className="muted";
-  other.textContent="この日のお店に渡す合計 "+Y(shopTotal)+" ／ オプション "+Y(optionTotal);
   const diary=document.createElement("div");diary.className="muted";
   diary.textContent=Number.isInteger(diaries[day])?"日記"+diaries[day]+"件":"日記未入力";
-  stats.append(other,diary);btn.append(stats);
+  stats.append(diary);btn.append(stats);
   btn.onclick=()=>{
    selectedDay=day;render();
    // Jump directly from the selected date card to its refreshed details.
@@ -220,48 +220,48 @@ function render(){
  const detailHost=$("dayDetails");detailHost.replaceChildren();
  const entries=groups.get(selectedDay)||[];
  const dayTotal=entries.reduce((sum,x)=>sum+(x.p.amount??0),0);
- const dayNoOptions=entries.reduce((sum,x)=>sum+(payWithoutOptions(x.p)??0),0);
- const dayBackOptions=entries.reduce((sum,x)=>sum+optionBackInPay(x.p),0);
+ const dayNoOptions=entries.reduce((sum,x)=>sum+(payWithoutOptions(x.p,x.r)??0),0);
  const dayShop=entries.reduce((sum,x)=>sum+splitAmounts(x.r).shop,0);
  const dayOptions=entries.reduce((sum,x)=>sum+splitAmounts(x.r).optionsTotal,0);
  const hasPending=entries.some(x=>x.p.amount===null);
  const summary=document.createElement("div");summary.className="c3Summary";
  const dayExpense=entries.reduce((sum,x)=>sum+x.p.breakdown.filter(p=>p.name.startsWith("雑費控除")).reduce((v,p)=>v-p.amount,0),0);
  const dayBeforeExpense=dayNoOptions+dayExpense;
- appendMoneyRow(summary,"雑費控除前の給料（オプション除く）",dayBeforeExpense);
- appendMoneyRow(summary,"雑費控除", -dayExpense);
- appendMoneyRow(summary,"🏪 お店からもらう給料（雑費控除後）"+(hasPending?" ※":""),dayNoOptions,true);
- appendMoneyRow(summary,"💗 お客様から直接もらうオプション代",dayOptions);
- appendMoneyRow(summary,"合計受取額"+(hasPending?"（給料未確定あり）":""),dayNoOptions+dayOptions,true);
+ appendMoneyRow(summary,"給料（雑費を引く前・オプションなし）",dayBeforeExpense);
+ appendMoneyRow(summary,"雑費（控除）", -dayExpense);
+ appendMoneyRow(summary,"🏪 お店からもらう給料"+(hasPending?" ※":""),dayNoOptions,true);
+ appendMoneyRow(summary,"💗 お客様から直接もらうオプション",dayOptions);
+ appendMoneyRow(summary,"✨ 合計受取額"+(hasPending?"（給料未確定あり）":""),dayNoOptions+dayOptions,true);
  detailHost.append(summary);
- const shopDailyCard=document.createElement("div");shopDailyCard.className="shopDailyTotal";
- const shopDailyLabel=document.createElement("div");shopDailyLabel.className="shopDailyLabel";shopDailyLabel.textContent="この日のお店に渡す合計（"+entries.length+"件分）";
+ const shopDailyCard=document.createElement("details");shopDailyCard.className="shopDailyTotal";
+ const shopDailyLabel=document.createElement("summary");shopDailyLabel.className="shopDailyLabel";shopDailyLabel.textContent="お店に渡す会計額を見る（"+entries.length+"件分）";
  const shopDailyValue=document.createElement("strong");shopDailyValue.textContent=Y(dayShop);
- const optionTotalLabel=document.createElement("div");optionTotalLabel.className="shopDailyOption";
- optionTotalLabel.textContent="この日のオプション代　"+Y(dayOptions);
- shopDailyCard.append(shopDailyLabel,shopDailyValue,optionTotalLabel);
+ shopDailyCard.append(shopDailyLabel,shopDailyValue);
  detailHost.append(shopDailyCard);
  for(const {r,p} of entries){
   const item=document.createElement("div");item.className="item";
   const line=document.createElement("div");line.className="flex";
   const name=document.createElement("strong");name.textContent=r.store+"｜"+r.course+"分 "+r.mode;
-  const pay=document.createElement("span");pay.className="big";pay.textContent=p.amount===null?"要設定":Y(payWithoutOptions(p))+"（お店から）";
+  const pay=document.createElement("span");pay.className="big";pay.textContent=p.amount===null?"要設定":Y(payWithoutOptions(p,r))+"（お店から）";
   line.append(name,pay);item.append(line);
   const sub=document.createElement("div");sub.className="muted";
   sub.textContent="会計 "+Y(n(r.total))+"／"+(r.area||"")+(r.hotelName?"／ホテル："+r.hotelName:"");
   item.append(sub);
   const split=splitAmounts(r);
   const received=document.createElement("div");received.className="muted";
-  received.textContent="お客様から直接： "+Y(split.optionsTotal)+" ／ 合計受取： "+(p.amount===null?"給料未確定":Y(payWithoutOptions(p)+split.optionsTotal));
+  received.textContent="お客様から直接： "+Y(split.optionsTotal)+" ／ 合計受取： "+(p.amount===null?"給料未確定":Y(payWithoutOptions(p,r)+split.optionsTotal));
   item.append(received);
-  appendAmountGroup(item,"この予約のお店に渡す分",[
+  const accountingDetails=document.createElement("details");accountingDetails.className="bookingDetails";
+  const accountingTitle=document.createElement("summary");accountingTitle.textContent="会計とオプションの内訳を見る";accountingDetails.append(accountingTitle);
+  appendAmountGroup(accountingDetails,"この予約のお店に渡す分",[
    ["コース料金",split.course],
    ["延長料金",split.extension],
    ["指名料",split.nomination],
    [r.hotelName?"交通費（"+r.hotelName+"）":"交通費",split.travel]
   ],split.shop);
-  appendAmountGroup(item,"自分で受け取るオプション代",
+  appendAmountGroup(accountingDetails,"自分で受け取るオプション代",
    split.options.map(o=>[o.name,o.amount]),split.optionsTotal,true);
+  item.append(accountingDetails);
   if(p.missing.length){
    const warning=document.createElement("div");warning.className="warn";
    warning.textContent="要確認："+p.missing.join("・");item.append(warning);
