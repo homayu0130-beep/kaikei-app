@@ -742,9 +742,11 @@ function renderLinePreview(c){
  if(Number.isFinite(lineDraft.advertisedPrice)){
   add('LINEの記載額',yen(lineDraft.advertisedPrice));
   if(c.complete){
-   add('アプリ会計額',yen(c.total));
-   const diff=c.total-lineDraft.advertisedPrice;
-   add('金額照合',diff===0?'一致 ✓':'差額 '+yen(Math.abs(diff))+(diff>0?'（アプリが高い）':'（LINEが高い）')+'。要確認');
+   // LINE quotes exclude optional treatments. Compare only the LINE-covered amount.
+   const lineComparable=c.total-c.optionsTotal;
+   add('照合する金額（オプション除外）',yen(lineComparable));
+   const diff=lineComparable-lineDraft.advertisedPrice;
+   add('金額照合',diff===0?'一致 ✓（オプション分は比較対象外）':'差額 '+yen(Math.abs(diff))+(diff>0?'（アプリ側が高い）':'（LINE側が高い）')+'。要確認');
   }else add('金額照合','交通費などの入力待ち');
  }
  const warnings=[];
@@ -754,8 +756,8 @@ function renderLinePreview(c){
   if(!area||c.travel===null)warnings.push('行き先の地域・交通費を確定できません。住所・金額を確認してください。');
   else if(area.fee!==null)warnings.push('交通費は地域の最低額または登録額です。'+yen(c.travel)+'でよいか確認してください。');
  }
- if(Number.isFinite(lineDraft.advertisedPrice)&&c.complete&&c.total!==lineDraft.advertisedPrice){
-  warnings.push('LINE記載額とアプリ会計額が違います。差額 '+yen(Math.abs(c.total-lineDraft.advertisedPrice))+'を確認してください。');
+ if(Number.isFinite(lineDraft.advertisedPrice)&&c.complete&&c.total-c.optionsTotal!==lineDraft.advertisedPrice){
+  warnings.push('LINE記載額とオプションを除いた金額が違います。差額 '+yen(Math.abs(c.total-c.optionsTotal-lineDraft.advertisedPrice))+'を確認してください。');
  }
  if(!lineDraft.visitType)warnings.push('初回指名・リピートの記載がありません。必要なら手動で確認してください。');
  if(warnings.length){
