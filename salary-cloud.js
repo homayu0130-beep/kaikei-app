@@ -161,7 +161,10 @@ function render(){
  const pending=res.filter(x=>x.p.amount===null).length;
  $("jobs").textContent=list.length+"件";
  $("sales").textContent=Y(list.reduce((v,r)=>v+n(r.total),0));
- $("payTotal").textContent=Y(res.reduce((v,x)=>v+(x.p.amount||0),0));
+ const monthlyShopSalary=res.reduce((v,x)=>v+(payWithoutOptions(x.p)??0),0);
+ const monthlyCustomerOptions=list.reduce((v,r)=>v+splitAmounts(r).optionsTotal,0);
+ $("shopSalaryTotal").textContent=Y(monthlyShopSalary)+(pending?" ※":"");
+ $("payTotal").textContent=Y(monthlyShopSalary+monthlyCustomerOptions)+(pending?" ※":"");
  $("shopTotal").textContent=Y(list.reduce((v,r)=>v+splitAmounts(r).shop,0));
  $("privateOptionsTotal").textContent=Y(list.reduce((v,r)=>v+splitAmounts(r).optionsTotal,0));
  setStatus("pendingSummary",pending?pending+"件は給料の計算に必要な設定が未入力です。計算済み合計に含めていません。":"対象の給料はすべて計算済みです。");
