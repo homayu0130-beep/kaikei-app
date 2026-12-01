@@ -135,7 +135,13 @@ function compute(r){
  }
  const diary=diaries[recordDay(r)];
  if(!Number.isInteger(diary)||diary<0)missing.push("日記投稿数");
- else add("雑費控除 "+(diary>=6?5:10)+"％"+(solo3P?"（1人分コース＋本人の指名料）":""),-Math.round(Math.max(0,expenseCourseFee+nominationBack)*(diary>=6?5:10)/100));
+ else {
+  // Regular bookings: percentage of the therapist's pre-expense salary, excluding options.
+  // Keep the established 3P one-person course-and-nomination rule unchanged.
+  const payBeforeExpenseExcludingOptions=breakdown.reduce((v,part)=>/オプション/.test(part.name)?v:v+part.amount,0);
+  const expenseBase=solo3P?Math.max(0,expenseCourseFee+nominationBack):Math.max(0,payBeforeExpenseExcludingOptions);
+  add("雑費控除 "+(diary>=6?5:10)+"％"+(solo3P?"（3P・1人分コース＋本人の指名料）":"（オプションを除く給料）"),-Math.round(expenseBase*(diary>=6?5:10)/100));
+ }
  return {amount:missing.length?null:Math.round(sum),known:Math.round(sum),missing,breakdown};
 }
 function optionBackInPay(result){
@@ -189,7 +195,7 @@ function render(){
    const a=document.createElement("strong");a.textContent=amount;
    r.append(l,a);stats.append(r);
   };
-  line("給料",Y(total)+(need?"（要設定"+need+"件）":""));
+  line("オプション込みの給料",Y(total)+(need?"（要設定"+need+"件）":""));
   line("雑費控除後・オプション除く",Y(noOptions)+(need?" ＋未確定":""));
   const other=document.createElement("div");other.className="muted";
   other.textContent="この日のお店に渡す合計 "+Y(shopTotal)+" ／ オプション "+Y(optionTotal);
@@ -216,10 +222,13 @@ function render(){
  const dayOptions=entries.reduce((sum,x)=>sum+splitAmounts(x.r).optionsTotal,0);
  const hasPending=entries.some(x=>x.p.amount===null);
  const summary=document.createElement("div");summary.className="c3Summary";
- appendMoneyRow(summary,"今まで通りの給料合計"+(hasPending?"（計算済みのみ）":""),dayTotal,true);
- appendMoneyRow(summary,"雑費控除後の給料（オプション除く）"+(hasPending?" ※":""),
-  dayNoOptions,true);
- appendMoneyRow(summary,"給料に含まれるオプションバック",dayBackOptions,true);
+ const dayExpense=entries.reduce((sum,x)=>sum+x.p.breakdown.filter(p=>p.name.startsWith("雑費控除")).reduce((v,p)=>v-p.amount,0),0);
+ const dayBeforeExpense=dayNoOptions+dayExpense;
+ appendMoneyRow(summary,"雑費控除前の給料（オプション除く）",dayBeforeExpense);
+ appendMoneyRow(summary,"雑費控除", -dayExpense);
+ appendMoneyRow(summary,"雑費控除後の給料（オプション除く）"+(hasPending?" ※":""),dayNoOptions,true);
+ appendMoneyRow(summary,"オプションバック",dayBackOptions);
+ appendMoneyRow(summary,"合計のお給料"+(hasPending?"（計算済みのみ）":""),dayTotal,true);
  detailHost.append(summary);
  const shopDailyCard=document.createElement("div");shopDailyCard.className="shopDailyTotal";
  const shopDailyLabel=document.createElement("div");shopDailyLabel.className="shopDailyLabel";shopDailyLabel.textContent="この日のお店に渡す合計（"+entries.length+"件分）";
