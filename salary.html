@@ -132,15 +132,52 @@ button.primary{background:#9873be;border-color:#9873be;color:#fff}
 .storeSettingsFold[open]>summary{background:#f1e8fa;border-bottom:1px solid #ddcdec}
 .storeSettingsFold[open]>summary:after{content:"⌃"}
 .storeSettingsBody{padding:15px 17px 19px}
+
+/* Main paycheck and optional controls: lavender clarity */
+.salaryOverview{padding:17px}
+.overviewTitle{margin:18px 0 11px;color:#6f4b91}
+.salaryThree{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.salaryThree .metric{border:1px solid #e5d4ee;border-radius:15px;background:#f6effd;padding:14px;min-width:0}
+.salaryThree .salaryOptions{background:#fff0f6;border-color:#f1d7e3}
+.salaryThree .salaryCombined{grid-column:1/-1;background:linear-gradient(110deg,#e9d7fa,#f8ecff);border-color:#cfaee7}
+.salaryThree .metric span{font-size:12px;color:#755e87;display:block;line-height:1.55}
+.salaryThree .metric strong{font-size:clamp(21px,5vw,28px);font-variant-numeric:tabular-nums;margin-top:7px;overflow-wrap:anywhere}
+.salaryThree .salaryCombined strong{font-size:clamp(29px,8vw,38px);color:#63418a}
+.overviewAdvanced,.diaryFold{border:1px solid #dfcdec;border-radius:14px;margin-top:12px;background:#fff}
+.overviewAdvanced>summary,.diaryFold>summary{padding:13px 15px;cursor:pointer;list-style:none;font-weight:750;color:#79539a}
+.overviewAdvanced>summary::-webkit-details-marker,.diaryFold>summary::-webkit-details-marker{display:none}
+.overviewAdvanced>summary:after,.diaryFold>summary:after{content:"⌄";float:right;color:#9873be}
+.overviewAdvanced[open]>summary:after,.diaryFold[open]>summary:after{content:"⌃"}
+.overviewAdvanced[open]>summary,.diaryFold[open]>summary{background:#f3eafd;border-bottom:1px solid #e3d5ee}
+.overviewAdvanced>.metric{margin:10px 14px 14px}
+.overviewExtra{margin:13px 14px 0}
+.showAllDays{display:block;width:100%;margin-top:12px;background:#f8f1ff;border-color:#dcc5ef}
+.diaryFold #diaryBox{padding:12px 14px}
+.diaryFold #diaryBox label{margin-top:2px}
+@media(max-width:380px){.salaryThree .metric{padding:11px}.salaryThree .metric span{font-size:11px}}
 </style></head><body>
 <div class="wrap"><header><small>PRIVATE SALARY DASHBOARD</small><h1>自分用 給料管理</h1><div class="muted" style="color:#d5e9d6">NEXUS・もし亀・リセット・アクア</div></header>
 <section class="card" id="authGate"><h2>Googleアカウントで本人確認</h2><button type="button" class="primary" id="login">Googleでログイン</button><p class="muted">ログイン後、会計アプリのクラウド履歴を自動で読み込みます。</p><p class="message" id="loginStatus"></p></section>
 <main id="privateContent" class="hidden">
 <section class="card"><div class="flex"><div><strong id="accountName">ログイン中</strong><div class="muted" id="syncStatus">履歴を読み込み中…</div></div><div class="flex"><button id="refresh" type="button">再読み込み</button><button id="logout" type="button">ログアウト</button></div></div></section>
-<section class="card"><div class="grid"><div><label for="month">集計する月</label><input id="month" type="month"/></div><div><label for="storeFilter">店舗</label><select id="storeFilter"><option value="all">全店舗</option><option>NEXUS</option><option>もし亀</option><option>リセット</option><option>アクア</option></select></div></div><div class="grid3" style="margin-top:14px"><div class="metric"><span>会計件数</span><strong id="jobs">0件</strong></div><div class="metric"><span>会計売上</span><strong id="sales">¥0</strong></div><div class="metric"><span>🏪 お店からもらう給料（雑費控除後）</span><strong id="shopSalaryTotal">読み込み中…</strong></div></div><div class="summarySplit"><div class="metric private"><span>💗 お客様から直接もらうオプション代</span><strong id="privateOptionsTotal">¥0</strong></div><div class="metric"><span>✨ 合計受取額</span><strong id="payTotal">読み込み中…</strong></div></div><p class="muted">お店からもらう給料と、お客様から直接受け取るオプション代を分けて表示しています。</p><details class="card" style="margin:12px 0 0"><summary>お店に渡す会計の金額を見る</summary><div class="metric" style="margin-top:10px"><span>お店に渡す分（コース＋延長＋指名＋交通費）</span><strong id="shopTotal">¥0</strong></div></details><p class="message" id="pendingSummary"></p></section>
+<section class="card salaryOverview">
+<div class="grid"><div><label for="month">集計する月</label><input id="month" type="month"/></div><div><label for="storeFilter">店舗</label><select id="storeFilter"><option value="all">全店舗</option><option>NEXUS</option><option>もし亀</option><option>リセット</option><option>アクア</option></select></div></div>
+<h2 class="overviewTitle">💜 今月のお給料</h2>
+<div class="salaryThree">
+ <div class="metric salaryShop"><span>🏪 お店からもらう給料</span><strong id="shopSalaryTotal">読み込み中…</strong></div>
+ <div class="metric salaryOptions"><span>💗 お客様からもらうオプション</span><strong id="privateOptionsTotal">読み込み中…</strong></div>
+ <div class="metric salaryCombined"><span>✨ 合計受取額</span><strong id="payTotal">読み込み中…</strong></div>
+</div>
+<p class="message" id="pendingSummary" role="status"></p>
+<details class="overviewAdvanced">
+<summary>会計件数・売上・お店に渡す金額を見る</summary>
+<div class="grid overviewExtra"><div class="metric"><span>会計件数</span><strong id="jobs">0件</strong></div><div class="metric"><span>会計売上</span><strong id="sales">¥0</strong></div></div>
+<div class="metric"><span>お店に渡す会計額（コース・延長・指名・交通費）</span><strong id="shopTotal">読み込み中…</strong></div>
+</details>
+</section>
 <div class="top">
-<section class="card"><h2>日別の給料・店舗分・オプション</h2><p class="muted">日付を選ぶと、同じ画面の下に明細が表示されます。</p><div id="days" class="muted">会計履歴を読み込み中…</div></section>
-<section class="card"><h2 id="dayTitle">日付を選んでください</h2><div id="dayDetails" class="muted">日付を選ぶと内訳が出ます。</div><div id="diaryBox" class="hidden"><label for="diaryCount">この日の日記投稿数</label><div class="flex"><input id="diaryCount" type="number" inputmode="numeric" min="0" max="999" placeholder="件数" style="flex:1;width:90px"/><button class="primary" id="diarySave" type="button">保存</button></div><p class="muted">6件以上なら雑費5％、5件以下なら10％で計算します。</p><div class="message" id="diaryMessage"></div></div></section>
+<section class="card"><h2>📅 日別のお給料</h2><div id="days" class="muted">会計履歴を読み込み中…</div><button type="button" id="showAllDays" class="showAllDays hidden">過去の日付も表示</button></section>
+<section class="card"><h2 id="dayTitle">日付を選んでください</h2><div id="dayDetails" class="muted">日付を選ぶと内訳が出ます。</div><details id="diaryFold" class="diaryFold hidden"><summary id="diarySummary">📝 日記件数を入力</summary><div id="diaryBox"><label for="diaryCount">この日の日記投稿数</label><div class="flex"><input id="diaryCount" type="number" inputmode="numeric" min="0" max="999" placeholder="件数" style="flex:1;width:90px"/><button class="primary" id="diarySave" type="button">保存</button></div><p class="muted">6件以上なら雑費5％、5件以下なら10％で計算します。</p><div class="message" id="diaryMessage" role="status"></div></div></details></section>
 </div>
 <details class="card storeSettingsFold"><summary>⚙️ 店舗ごとの給料設定（必要なときだけ開く）</summary><div class="storeSettingsBody"><p class="muted">不明なバック額は空欄にしておけます。会計履歴は自動反映され、未設定の分だけ要確認として表示します。</p>
 <label for="ruleStore">設定する店舗</label><select id="ruleStore"><option>NEXUS</option><option>もし亀</option><option>リセット</option><option>アクア</option></select>
@@ -150,4 +187,4 @@ button.primary{background:#9873be;border-color:#9873be;color:#fff}
 </div></details>
 <section class="card"><div class="flex"><a href="./" style="color:var(--accent)">会計アプリへ戻る</a><span class="muted">給料・履歴はGoogleログイン中だけ表示します</span></div></section>
 </main></div>
-<script type="module" src="./salary-cloud.js?v=20261202-three-summary-v4"></script></body></html>
+<script type="module" src="./salary-cloud.js?v=20261202-simplified-v5"></script></body></html>
