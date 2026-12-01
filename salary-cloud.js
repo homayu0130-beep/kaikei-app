@@ -29,7 +29,7 @@ function recordDay(r){
  if(typeof r.serviceDate==="string"&&/^\d{4}-\d\d-\d\d$/.test(r.serviceDate))return r.serviceDate;
  return jstDay(r.date)||"日付不明";
 }
-let user=null,unsubs=[],records=[],diaries={},overrides={},selectedDay="",ready={records:false,diaries:false,settings:false};
+let user=null,unsubs=[],records=[],diaries={},overrides={},selectedDay="",showAllDays=false,ready={records:false,diaries:false,settings:false};
 const setStatus=(id,text,isError=false)=>{const el=$(id);if(el){el.textContent=text;el.classList.toggle("error",isError)}};
 function authError(e){
  const code=String(e?.code||"");
@@ -184,10 +184,13 @@ function render(){
   groups.get(day).push(item);
  }
  const host=$("days");host.replaceChildren();
- if(!groups.size){host.textContent="選択した月に会計履歴がありません。";selectedDay="";$("dayDetails").textContent="会計記録がありません。";$("diaryBox").classList.add("hidden");return;}
+ if(!groups.size){host.textContent="選択した月に会計履歴がありません。";selectedDay="";$("dayDetails").textContent="会計記録がありません。";$("diaryFold").classList.add("hidden");$("showAllDays").classList.add("hidden");return;}
  const sorted=[...groups].sort(([a],[b])=>b.localeCompare(a));
  if(!groups.has(selectedDay))selectedDay=sorted[0][0];
- for(const [day,entries] of sorted){
+ const displayedDays=showAllDays?sorted:sorted.slice(0,3);
+ $("showAllDays").classList.toggle("hidden",sorted.length<=3);
+ $("showAllDays").textContent=showAllDays?"直近3日だけ表示":"過去の日付も表示（"+(sorted.length-3)+"日分）";
+ for(const [day,entries] of displayedDays){
   const total=entries.reduce((v,x)=>v+(x.p.amount??0),0);
   const noOptions=entries.reduce((v,x)=>v+(payWithoutOptions(x.p,x.r)??0),0);
   const need=entries.filter(x=>x.p.amount===null).length;
@@ -215,6 +218,7 @@ function render(){
   stats.append(diary);btn.append(stats);
   btn.onclick=()=>{
    selectedDay=day;render();
+   $("diaryFold").open=false;
    // Jump directly from the selected date card to its refreshed details.
    const heading=$("dayTitle");
    heading.setAttribute("tabindex","-1");
@@ -281,8 +285,11 @@ function render(){
   details.append(item);
  }
  detailHost.append(details);
- $("diaryBox").classList.remove("hidden");
- $("diaryCount").value=Number.isInteger(diaries[selectedDay])?String(diaries[selectedDay]):"";
+ const diaryCount=diaries[selectedDay],diarySaved=Number.isInteger(diaryCount);
+ $("diaryFold").classList.remove("hidden");
+ $("diarySummary").textContent=diarySaved?"📝 日記 "+diaryCount+"件 ・ 雑費"+(diaryCount>=6?5:10)+"％（変更する）":"📝 日記件数を入力（雑費率を決める）";
+ $("diaryCount").value=diarySaved?String(diaryCount):"";
+ if(!diarySaved)$("diaryFold").open=true;
 }
 function renderSettings(){
  const shop=$("ruleStore").value,rule=ruleFor(shop),h=$("courseBackFields");h.replaceChildren();
@@ -339,12 +346,12 @@ async function saveDiary(){
  const day=selectedDay;setStatus("diaryMessage","保存中…");
  try{
   await setDoc(doc(db,"users",user.uid,"salaryDiary",day),{count:value,updatedAt:serverTimestamp()},{merge:true});
-  diaries[day]=value;render();setStatus("diaryMessage","日記件数を保存しました。");
+  diaries[day]=value;render();$("diaryFold").open=false;setStatus("diaryMessage","");
  }catch(e){setStatus("diaryMessage",authError(e),true)}
 }
 function cleanup(){
  for(const unsub of unsubs){try{unsub()}catch{}}
- unsubs=[];records=[];diaries={};overrides={};selectedDay="";
+ unsubs=[];records=[];diaries={};overrides={};selectedDay="";showAllDays=false;
  ready={records:false,diaries:false,settings:false};
  $("privateContent").classList.add("hidden");$("authGate").classList.remove("hidden");
 }
@@ -374,8 +381,9 @@ function updateStatus(){
  else setStatus("syncStatus","クラウドの情報を読み込んでいます…");
 }
 $("month").value=jstDay(new Date()).slice(0,7);
-$("month").addEventListener("change",render);
-$("storeFilter").addEventListener("change",render);
+$("month").addEventListener("change",()=>{showAllDays=false;render()});
+$("storeFilter").addEventListener("change",()=>{showAllDays=false;render()});
+$("showAllDays").addEventListener("click",()=>{showAllDays=!showAllDays;if(!showAllDays)selectedDay="";render()});
 $("ruleStore").addEventListener("change",renderSettings);
 $("saveSettings").addEventListener("click",saveSettings);
 $("diarySave").addEventListener("click",saveDiary);
