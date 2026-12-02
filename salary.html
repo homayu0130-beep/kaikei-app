@@ -155,11 +155,36 @@ button.primary{background:#9873be;border-color:#9873be;color:#fff}
 .diaryFold #diaryBox{padding:12px 14px}
 .diaryFold #diaryBox label{margin-top:2px}
 @media(max-width:380px){.salaryThree .metric{padding:11px}.salaryThree .metric span{font-size:11px}}
+
+/* Today's pay stands above monthly totals and is distinguishable at a glance. */
+.todayPayCard{border:2px solid #ab82d3;padding:17px;background:linear-gradient(138deg,#f2e5ff,#fff9ff 70%,#fbeaf5);box-shadow:0 7px 23px #9776b236}
+.todayPayTop{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:13px}
+.todayPayTop h2{font-size:23px;color:#6d4591;margin:4px 0 0}
+.todayEyebrow{font-size:10px;letter-spacing:.14em;color:#9564ba;font-weight:800}
+.todaySparkle{font-size:35px;color:#b388d3;opacity:.8;line-height:1}
+.todayPayCard .salaryThree .metric{background:#fffafa;box-shadow:0 2px 10px #aa8aca12}
+.todayPayCard .salaryThree .salaryOptions{background:#fff0f7}
+.todayPayCard .salaryThree .salaryCombined{background:linear-gradient(110deg,#e8d5fa,#f2e5ff);border:2px solid #bd98db}
+.todayPayCard .salaryThree .salaryCombined strong{font-size:clamp(31px,8vw,40px)}
+.todayStatus{margin:11px 0 0}
+.todayOpen{margin-top:10px;width:100%;border-radius:13px;background:#a079c6;border-color:#a079c6;color:#fff}
+.todayDay{border:2px solid #ac79d2!important;background:linear-gradient(110deg,#f4e7ff,#fff6fc)!important;box-shadow:0 4px 15px #b688d53c!important}
+.todayDay .dayDate{color:#72499b!important}
 </style></head><body>
 <div class="wrap"><header><small>PRIVATE SALARY DASHBOARD</small><h1>自分用 給料管理</h1><div class="muted" style="color:#d5e9d6">NEXUS・もし亀・リセット・アクア</div></header>
 <section class="card" id="authGate"><h2>Googleアカウントで本人確認</h2><button type="button" class="primary" id="login">Googleでログイン</button><p class="muted">ログイン後、会計アプリのクラウド履歴を自動で読み込みます。</p><p class="message" id="loginStatus"></p></section>
 <main id="privateContent" class="hidden">
 <section class="card"><div class="flex"><div><strong id="accountName">ログイン中</strong><div class="muted" id="syncStatus">履歴を読み込み中…</div></div><div class="flex"><button id="refresh" type="button">再読み込み</button><button id="logout" type="button">ログアウト</button></div></div></section>
+<section class="card todayPayCard" id="todayPayCard" aria-label="今日のお給料">
+<div class="todayPayTop"><div><span class="todayEyebrow">🌟 TODAY'S PAY</span><h2>💜 今日のお給料</h2><span id="todayDate" class="muted">本日・全店舗</span></div><span class="todaySparkle" aria-hidden="true">✧</span></div>
+<div id="todayAmounts" class="salaryThree hidden">
+ <div class="metric salaryShop"><span>🏪 お店からもらう給料</span><strong id="todayShop">読み込み中…</strong></div>
+ <div class="metric salaryOptions"><span>💗 お客様からもらうオプション</span><strong id="todayOptions">読み込み中…</strong></div>
+ <div class="metric salaryCombined"><span>✨ 今日の合計受取額</span><strong id="todayTotal">読み込み中…</strong></div>
+</div>
+<p class="todayStatus muted" id="todayStatus" role="status">本日のお給料を読み込み中…</p>
+<button type="button" class="todayOpen hidden" id="todayOpen">今日の内訳を見る</button>
+</section>
 <section class="card salaryOverview">
 <div class="grid"><div><label for="month">集計する月</label><input id="month" type="month"/></div><div><label for="storeFilter">店舗</label><select id="storeFilter"><option value="all">全店舗</option><option>NEXUS</option><option>もし亀</option><option>リセット</option><option>アクア</option></select></div></div>
 <h2 class="overviewTitle">💜 今月のお給料</h2>
@@ -187,4 +212,4 @@ button.primary{background:#9873be;border-color:#9873be;color:#fff}
 </div></details>
 <section class="card"><div class="flex"><a href="./" style="color:var(--accent)">会計アプリへ戻る</a><span class="muted">給料・履歴はGoogleログイン中だけ表示します</span></div></section>
 </main></div>
-<script type="module" src="./salary-cloud.js?v=20261202-simplified-v5"></script></body></html>
+<script type="module" src="./salary-cloud.js?v=20261203-today-pay-v6"></script></body></html>
