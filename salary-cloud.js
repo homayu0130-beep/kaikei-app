@@ -136,11 +136,11 @@ function compute(r){
  const diary=diaries[recordDay(r)];
  if(!Number.isInteger(diary)||diary<0)missing.push("日記投稿数");
  else {
-  // Regular bookings: percentage of the therapist's pre-expense salary, excluding options.
-  // Keep the established 3P one-person course-and-nomination rule unchanged.
+  // The diary expense applies to the therapist's own salary (excluding options)
+  // for regular bookings AND 3P. The customer's course price is not the base.
   const payBeforeExpenseExcludingOptions=breakdown.reduce((v,part)=>/オプション/.test(part.name)?v:v+part.amount,0);
-  const expenseBase=solo3P?Math.max(0,expenseCourseFee+nominationBack):Math.max(0,payBeforeExpenseExcludingOptions);
-  add("雑費控除 "+(diary>=6?5:10)+"％"+(solo3P?"（3P・1人分コース＋本人の指名料）":"（オプションを除く給料）"),-Math.round(expenseBase*(diary>=6?5:10)/100));
+  const expenseBase=Math.max(0,payBeforeExpenseExcludingOptions);
+  add("雑費控除 "+(diary>=6?5:10)+"％（オプションを除く給料）",-Math.round(expenseBase*(diary>=6?5:10)/100));
  }
  return {amount:missing.length?null:Math.round(sum),known:Math.round(sum),missing,breakdown};
 }
@@ -164,9 +164,30 @@ function render(){
  if(!ready.records||!ready.diaries||!ready.settings){
   for(const id of ["shopSalaryTotal","payTotal","privateOptionsTotal","shopTotal"])
    if($(id))$(id).textContent="読み込み中…";
+  $("todayStatus").textContent="本日のお給料を読み込み中…";
+  $("todayAmounts").classList.add("hidden");
+  $("todayOpen").classList.add("hidden");
   return;
  }
  const list=scoped(),res=list.map(r=>({r,p:compute(r)}));
+ const today=jstDay(new Date());
+ const todayEntries=records.filter(r=>recordDay(r)===today).map(r=>({r,p:compute(r)}));
+ $("todayDate").textContent=today.slice(5).replace("-","月")+"日・全店舗";
+ if(todayEntries.length){
+  const shopSalary=todayEntries.reduce((v,x)=>v+(payWithoutOptions(x.p,x.r)??0),0);
+  const directOptions=todayEntries.reduce((v,x)=>v+splitAmounts(x.r).optionsTotal,0);
+  const incomplete=todayEntries.some(x=>x.p.amount===null);
+  $("todayShop").textContent=Y(shopSalary)+(incomplete?" ※":"");
+  $("todayOptions").textContent=Y(directOptions);
+  $("todayTotal").textContent=Y(shopSalary+directOptions)+(incomplete?" ※":"");
+  $("todayStatus").textContent=todayEntries.length+"件の来店"+(incomplete?" ／ 未確定の給料あり":"");
+  $("todayAmounts").classList.remove("hidden");
+  $("todayOpen").classList.remove("hidden");
+ }else{
+  $("todayStatus").textContent="今日の会計記録はまだありません 🌷";
+  $("todayAmounts").classList.add("hidden");
+  $("todayOpen").classList.add("hidden");
+ }
  const pending=res.filter(x=>x.p.amount===null).length;
  $("jobs").textContent=list.length+"件";
  $("sales").textContent=Y(list.reduce((v,r)=>v+n(r.total),0));
@@ -186,7 +207,7 @@ function render(){
  const host=$("days");host.replaceChildren();
  if(!groups.size){host.textContent="選択した月に会計履歴がありません。";selectedDay="";$("dayDetails").textContent="会計記録がありません。";$("diaryFold").classList.add("hidden");$("showAllDays").classList.add("hidden");return;}
  const sorted=[...groups].sort(([a],[b])=>b.localeCompare(a));
- if(!groups.has(selectedDay))selectedDay=sorted[0][0];
+ if(!groups.has(selectedDay))selectedDay=groups.has(today)?today:sorted[0][0];
  const displayedDays=showAllDays?sorted:sorted.slice(0,3);
  $("showAllDays").classList.toggle("hidden",sorted.length<=3);
  $("showAllDays").textContent=showAllDays?"直近3日だけ表示":"過去の日付も表示（"+(sorted.length-3)+"日分）";
@@ -197,9 +218,9 @@ function render(){
   const shopTotal=entries.reduce((sum,x)=>sum+splitAmounts(x.r).shop,0);
   const optionTotal=entries.reduce((sum,x)=>sum+splitAmounts(x.r).optionsTotal,0);
   const btn=document.createElement("button");btn.type="button";
-  btn.className="day";btn.setAttribute("aria-pressed",String(day===selectedDay));
+  btn.className="day"+(day===today?" todayDay":"");btn.setAttribute("aria-pressed",String(day===selectedDay));
   const top=document.createElement("div");top.className="dayTop";
-  const dateLabel=document.createElement("strong");dateLabel.className="dayDate";dateLabel.textContent=day;
+  const dateLabel=document.createElement("strong");dateLabel.className="dayDate";dateLabel.textContent=day===today?"🌟 今日・"+day:day;
   const count=document.createElement("span");count.className="pill";count.textContent=entries.length+"件";
   const arrow=document.createElement("span");arrow.className="dayArrow";arrow.textContent="›";arrow.setAttribute("aria-hidden","true");
   top.append(dateLabel,count,arrow);btn.append(top);
@@ -384,6 +405,17 @@ $("month").value=jstDay(new Date()).slice(0,7);
 $("month").addEventListener("change",()=>{showAllDays=false;render()});
 $("storeFilter").addEventListener("change",()=>{showAllDays=false;render()});
 $("showAllDays").addEventListener("click",()=>{showAllDays=!showAllDays;if(!showAllDays)selectedDay="";render()});
+$("todayOpen").addEventListener("click",()=>{
+ const today=jstDay(new Date());
+ if(!records.some(r=>recordDay(r)===today))return;
+ $("month").value=today.slice(0,7);
+ $("storeFilter").value="all";
+ selectedDay=today;showAllDays=false;render();
+ const heading=$("dayTitle");
+ heading.setAttribute("tabindex","-1");
+ heading.focus({preventScroll:true});
+ heading.scrollIntoView({behavior:"smooth",block:"start"});
+});
 $("ruleStore").addEventListener("change",renderSettings);
 $("saveSettings").addEventListener("click",saveSettings);
 $("diarySave").addEventListener("click",saveDiary);
